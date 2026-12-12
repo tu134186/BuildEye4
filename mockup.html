@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #E6EAF2;
+    font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    padding: 28px 20px 40px;
+    display: flex; gap: 34px; justify-content: center; align-items: flex-start;
+  }
+  .col { width: 390px; }
+  .label { text-align: center; font-size: 13px; color: #5A6473; margin-bottom: 10px; letter-spacing: .5px; }
+  .phone {
+    width: 390px; height: 844px; background: #F3F5FA; border-radius: 44px;
+    box-shadow: 0 18px 40px rgba(20,30,50,.18), 0 0 0 10px #fff, 0 0 0 11px #DDE3EC;
+    overflow: hidden; position: relative; display: flex; flex-direction: column;
+  }
+  .statusbar { height: 46px; display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 26px 6px; font-size: 13px; font-weight: 600; color: #111823; }
+  .scroll { flex: 1; overflow: hidden; padding: 4px 16px 90px; }
+  .nav { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 14px; }
+  .nav h1 { font-size: 26px; letter-spacing: -.4px; color: #111823; }
+  .nav .sub { font-size: 11px; color: #8A94A4; margin-top: 3px; }
+  .gear { width: 34px; height: 34px; border-radius: 12px; background: #fff; border: 1px solid #E2E8F2;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; color: #596474; }
+  .card { background: #fff; border-radius: 20px; border: 1px solid #E6EBF3;
+    box-shadow: 0 6px 16px rgba(24,40,70,.05); padding: 16px; margin-bottom: 12px; }
+  .hero { padding: 18px 16px 14px; }
+  .herorow { display: flex; align-items: center; gap: 14px; }
+  .ring { width: 86px; height: 86px; position: relative; flex: none; }
+  .pct { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; }
+  .pct b { font-size: 22px; color: #111823; letter-spacing: -.5px; }
+  .pct span { font-size: 9px; color: #8A94A4; margin-top: 1px; }
+  .hinfo { flex: 1; min-width: 0; }
+  .repo { font-size: 15.5px; font-weight: 700; color: #111823; display: flex; align-items: center; gap: 6px; }
+  .branch { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: #596474;
+    background: #EDF1F7; border-radius: 7px; padding: 2px 7px; margin-top: 3px; font-weight: 500; }
+  .stage { margin-top: 9px; font-size: 13px; font-weight: 600; color: #0D9C81; }
+  .times { margin-top: 4px; font-size: 11px; color: #8A94A4; font-variant-numeric: tabular-nums; }
+  .bar { margin-top: 12px; height: 7px; background: #EDF1F7; border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 62%; border-radius: 4px;
+    background: linear-gradient(90deg, #0D9C81, #34C7A6); }
+  .log { margin-top: 11px; background: #0F1720; color: #A9B7C6; border-radius: 12px;
+    padding: 9px 11px; font: 10.5px/1.5 ui-monospace, Menlo, monospace; overflow: hidden; }
+  .log em { color: #6B7A8D; font-style: normal; }
+  .log b { color: #6FD3B6; font-weight: 500; }
+  .chiprow { display: flex; gap: 8px; margin-top: 12px; }
+  .chip { flex: 1; text-align: center; font-size: 11.5px; font-weight: 600; padding: 9px 0;
+    border-radius: 12px; background: #F0F4FA; color: #3D4A5C; }
+  .chip.accent { background: #E6F6F2; color: #0A8370; }
+  .sechead { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 4px 9px; }
+  .sechead h2 { font-size: 13px; color: #596474; font-weight: 700; letter-spacing: .2px; }
+  .sechead span { font-size: 11px; color: #A0A9B8; }
+  .qrow { display: flex; align-items: center; gap: 12px; padding: 13px 15px; }
+  .qdot { width: 9px; height: 9px; border-radius: 50%; background: #FFB020; flex: none;
+    box-shadow: 0 0 0 4px rgba(255,176,32,.15); }
+  .qmain { flex: 1; }
+  .qmain b { font-size: 13.5px; color: #111823; font-weight: 650; }
+  .qmain p { font-size: 11px; color: #8A94A4; margin-top: 2px; }
+  .qt { font-size: 12px; color: #C27600; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .list { background: #fff; border-radius: 20px; border: 1px solid #E6EBF3; overflow: hidden;
+    box-shadow: 0 6px 16px rgba(24,40,70,.05); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-bottom: 1px solid #F0F3F8; }
+  .row:last-child { border-bottom: 0; }
+  .ic { width: 26px; height: 26px; border-radius: 9px; display: flex; align-items: center;
+    justify-content: center; font-size: 12px; font-weight: 700; flex: none; }
+  .ok { background: #E6F6EC; color: #1E9654; }
+  .bad { background: #FDECEE; color: #D63A4D; }
+  .run { background: #E6F6F2; color: #0D9C81; }
+  .rmain { flex: 1; min-width: 0; }
+  .rmain b { font-size: 12.5px; color: #111823; font-weight: 600; display: block;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rmain p { font-size: 10.5px; color: #8A94A4; margin-top: 2px; }
+  .rt { font-size: 10.5px; color: #8A94A4; text-align: right; font-variant-numeric: tabular-nums; }
+  .tabbar { position: absolute; left: 16px; right: 16px; bottom: 18px; height: 62px;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(14px); border-radius: 22px;
+    border: 1px solid #E6EBF3; box-shadow: 0 10px 24px rgba(24,40,70,.10);
+    display: flex; align-items: center; justify-content: space-around; }
+  .tab { text-align: center; font-size: 10px; color: #A0A9B8; }
+  .tab i { display: block; font-size: 17px; margin-bottom: 2px; font-style: normal; }
+  .tab.on { color: #0D9C81; font-weight: 700; }
+  /* detail */
+  .bigring { width: 150px; height: 150px; position: relative; margin: 6px auto 4px; }
+  .bigring .pct b { font-size: 38px; }
+  .bigring .pct span { font-size: 11px; }
+  .bigring .pct span { font-size: 11px; }
+  .dt { text-align: center; font-size: 12px; color: #8A94A4; }
+  .warn { display: flex; gap: 9px; background: #FDECEE; border: 1px solid #F7D3D8;
+    border-radius: 14px; padding: 11px 12px; margin-top: 12px; }
+  .warn b { font-size: 12px; color: #B32636; display: block; }
+  .warn p { font-size: 10.5px; color: #C2565F; margin-top: 2px; line-height: 1.45; }
+  .step { display: flex; gap: 12px; padding: 10px 0; position: relative; }
+  .step .vline { position: absolute; left: 11px; top: 30px; bottom: -4px; width: 2px; background: #E6EBF3; }
+  .step:last-child .vline { display: none; }
+  .sdot { width: 24px; height: 24px; border-radius: 50%; flex: none; display: flex;
+    align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+    background: #E6F6EC; color: #1E9654; z-index: 1; }
+  .sdot.cur { background: #0D9C81; color: #fff; box-shadow: 0 0 0 5px rgba(13,156,129,.14); }
+  .sdot.wait { background: #F0F3F8; color: #B4BDCB; }
+  .smain { flex: 1; }
+  .smain b { font-size: 12.5px; color: #111823; font-weight: 600; }
+  .smain b.gray { color: #B4BDCB; }
+  .smain p { font-size: 10.5px; color: #8A94A4; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .smain p.cur { color: #0D9C81; font-weight: 600; }
+  .smain p .slow { color: #D63A4D; }
+  .logbig { background: #0F1720; border-radius: 16px; padding: 12px 13px;
+    font: 10.5px/1.62 ui-monospace, Menlo, monospace; color: #A9B7C6; }
+  .logbig .cmt { color: #6B7A8D; }
+  .logbig .okc { color: #6FD3B6; }
+  .logbig .wr { color: #FFB020; }
+  /* settings */
+  .srow { display: flex; align-items: center; gap: 12px; padding: 14px 15px; border-bottom: 1px solid #F0F3F8; }
+  .srow:last-child { border-bottom: 0; }
+  .srow .txt b { font-size: 13px; color: #111823; font-weight: 600; display: block; }
+  .srow .txt p { font-size: 10.5px; color: #8A94A4; margin-top: 2px; }
+  .srow .icon { width: 28px; height: 28px; border-radius: 9px; display: flex; align-items: center;
+    justify-content: center; font-size: 13px; }
+  .switch { width: 44px; height: 26px; border-radius: 13px; background: #0D9C81; position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; top: 2px; right: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch.off { background: #DDE3EC; }
+  .switch.off::after { right: auto; left: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ========== 总览 ========== -->
+<div class="col">
+  <div class="label">① 总览（仪表盘）</div>
+  <div class="phone">
+    <div class="statusbar"><span>23:41</span><span style="letter-spacing:2px">▮▮▮ ᯤ 100%</span></div>
+    <div class="scroll">
+      <div class="nav">
+        <div>
+          <h1>构建眼</h1>
+          <div class="sub">自动同步 7 个仓库 · 30 秒前更新</div>
+        </div>
+        <div class="gear">⚙</div>
+      </div>
+
+      <div class="card hero">
+        <div class="herorow">
+          <div class="ring">
+            <svg width="86" height="86" viewBox="0 0 86 86">
+              <circle cx="43" cy="43" r="36" stroke="#EDF1F7" stroke-width="8" fill="none"/>
+              <circle cx="43" cy="43" r="36" stroke="#0D9C81" stroke-width="8" fill="none"
+                stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="86"
+                transform="rotate(-90 43 43)"/>
+            </svg>
+            <div class="pct"><b>62<i style="font-size:13px;font-style:normal">%</i></b><span>整体进度</span></div>
+          </div>
+          <div class="hinfo">
+            <div class="repo">KZSA-Build</div>
+            <div><span class="branch">⑂ main</span></div>
+            <div class="stage">正在打包 DEB</div>
+            <div class="times">已用 3:12 · 预计还要 1:48</div>
+          </div>
+        </div>
+        <div class="bar"><i></i></div>
+        <div class="log"><em>23:39:41</em> <b>make[2]: Entering directory</b><br><em>23:39:58</em> &gt; Compiling Tweak.xm <em>(3/5)</em></div>
+        <div class="chiprow">
+          <div class="chip">看日志</div>
+          <div class="chip">产物</div>
+          <div class="chip accent">详情</div>
+        </div>
+      </div>
+
+      <div class="sechead"><h2>排队中</h2><span>1 个</span></div>
+      <div class="card" style="padding:0;margin-bottom:0">
+        <div class="qrow">
+          <div class="qdot"></div>
+          <div class="qmain"><b>KuaiDi-Build</b><p>⑂ v2 · 等着分 runner（macos 容量紧张）</p></div>
+          <div class="qt">8:24</div>
+        </div>
+      </div>
+
+      <div class="sechead"><h2>最近</h2><span>近 7 天成功率 92%</span></div>
+      <div class="list">
+        <div class="row">
+          <div class="ic ok">✓</div>
+          <div class="rmain"><b>KZSA-Build</b><p>打包 5.60.4 · 6 分 02 秒</p></div>
+          <div class="rt">21:07</div>
+        </div>
+        <div class="row">
+          <div class="ic bad">✕</div>
+          <div class="rmain"><b>KuaiDi-Build</b><p>编译失败 · 停在「打包 DEB」</p></div>
+          <div class="rt">18:42</div>
+        </div>
+        <div class="row">
+          <div class="ic ok">✓</div>
+          <div class="rmain"><b>BuildEye</b><p>v3.2.0 · 4 分 18 秒</p></div>
+          <div class="rt">17:10</div>
+        </div>
+        <div class="row">
+          <div class="ic ok">✓</div>
+          <div class="rmain"><b>DJPro-Build</b><p>v1.0.2 · 7 分 44 秒</p></div>
+          <div class="rt">昨天</div>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab on"><i>◉</i>总览</div>
+      <div class="tab"><i>◍</i>统计</div>
+      <div class="tab"><i>≡</i>设置</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 详情 ========== -->
+<div class="col">
+  <div class="label">② 构建详情（步骤时间轴 + 卡住预警）</div>
+  <div class="phone">
+    <div class="statusbar"><span>23:41</span><span style="letter-spacing:2px">▮▮▮ ᯤ 100%</span></div>
+    <div class="scroll">
+      <div class="nav" style="padding-bottom:6px">
+        <div style="font-size:13px;color:#0D9C81;font-weight:600">‹ 返回</div>
+        <div style="font-size:13px;font-weight:700;color:#111823">KZSA-Build</div>
+        <div style="width:42px"></div>
+      </div>
+      <div class="dt" style="margin-top:2px">⑂ main · 5.60.4 · 第 7 / 11 步</div>
+      <div class="bigring">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="64" stroke="#EDF1F7" stroke-width="11" fill="none"/>
+          <circle cx="75" cy="75" r="64" stroke="#0D9C81" stroke-width="11" fill="none"
+            stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="153"
+            transform="rotate(-90 75 75)"/>
+        </svg>
+        <div class="pct"><b>62%</b><span>正在打包 DEB</span></div>
+      </div>
+      <div class="dt">已用 3:12 &nbsp;·&nbsp; 这步通常 2:40</div>
+
+      <div class="warn">
+        <div style="font-size:14px">⚠</div>
+        <div>
+          <b>这一步比平时慢了 1.9 倍</b>
+          <p>可能卡在打包/签名。日志最后一行动了 = 还活着；3 分钟不动会 Bark 提醒你。</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px;padding:14px 16px 8px">
+        <div class="step">
+          <div class="vline"></div>
+          <div class="sdot">✓</div>
+          <div class="smain"><b>Set up job</b><p>0:03 · 通常 0:03</p></div>
+        </div>
+        <div class="step">
+          <div class="vline"></div>
+          <div class="sdot">✓</div>
+          <div class="smain"><b>checkout</b><p>0:05 · 通常 0:04</p></div>
+        </div>
+        <div class="step">
+          <div class="vline"></div>
+          <div class="sdot">✓</div>
+          <div class="smain"><b>Validate source</b><p>0:11 · 通常 0:10</p></div>
+        </div>
+        <div class="step">
+          <div class="vline"></div>
+          <div class="sdot">✓</div>
+          <div class="smain"><b>Install build dependencies</b><p>1:32 · 通常 1:28</p></div>
+        </div>
+        <div class="step">
+          <div class="vline"></div>
+          <div class="sdot">✓</div>
+          <div class="smain"><b>Compile</b><p>1:14 · 通常 1:20</p></div>
+        </div>
+        <div class="step">
+          <div class="vline"></div>
+          <div class="sdot cur">●</div>
+          <div class="smain"><b>打包 DEB</b><p class="cur">进行中 3:12 <span class="slow">（通常 2:40）</span></p></div>
+        </div>
+        <div class="step">
+          <div class="vline"></div>
+          <div class="sdot wait">7</div>
+          <div class="smain"><b class="gray">Verify package</b><p>等前面完成</p></div>
+        </div>
+        <div class="step">
+          <div class="vline"></div>
+          <div class="sdot wait">8</div>
+          <div class="smain"><b class="gray">upload-artifact</b><p>等前面完成</p></div>
+        </div>
+      </div>
+
+      <div class="sechead"><h2>最后几行</h2><span>自动滚动</span></div>
+      <div class="logbig">
+<span class="cmt">23:39:58</span> &gt; Compiling Tweak.xm <span class="cmt">(3/5)</span>
+<br><span class="cmt">23:40:12</span> &gt; Linking KZSA.dylib
+<br><span class="cmt">23:40:14</span> <span class="okc">✓ link ok (128 KB)</span>
+<br><span class="cmt">23:40:15</span> &gt; dpkg-deb --build layout
+<br><span class="cmt">23:40:16</span> <span class="wr">dpkg-deb: building package ...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 设置 ========== -->
+<div class="col">
+  <div class="label">③ 设置（只有该有的几项）</div>
+  <div class="phone">
+    <div class="statusbar"><span>23:41</span><span style="letter-spacing:2px">▮▮▮ ᯤ 100%</span></div>
+    <div class="scroll">
+      <div class="nav"><div><h1 style="font-size:24px">设置</h1>
+        <div class="sub">所有数据只在这台手机上</div></div></div>
+
+      <div class="sechead"><h2>账号</h2></div>
+      <div class="list">
+        <div class="srow">
+          <div class="icon" style="background:#E6F6F2;color:#0D9C81">◎</div>
+          <div class="txt"><b>GitHub · @tu134186</b><p>Token 已保存 · repo + workflow</p></div>
+          <div style="font-size:11px;color:#A0A9B8">更换 ›</div>
+        </div>
+        <div class="srow">
+          <div class="icon" style="background:#E9EFFA;color:#2E6CD6">⟳</div>
+          <div class="txt"><b>自动同步新仓库</b><p>新建的 App / deb 仓库自动出现在总览</p></div>
+          <div class="switch"></div>
+        </div>
+      </div>
+
+      <div class="sechead"><h2>提醒</h2></div>
+      <div class="list">
+        <div class="srow">
+          <div class="icon" style="background:#FFF3E0;color:#C27600">⏱</div>
+          <div class="txt"><b>卡住提醒</b><p>一步超过平时 1.8 倍就标红，3 倍推 Bark</p></div>
+          <div style="font-size:11px;color:#A0A9B8">1.8× ›</div>
+        </div>
+        <div class="srow">
+          <div class="icon" style="background:#FFF3E0;color:#C27600">🔔</div>
+          <div class="txt"><b>Bark 推送</b><p>构建完成 / 失败 / 卡住时推到手机</p></div>
+          <div class="switch"></div>
+        </div>
+        <div class="srow">
+          <div class="icon" style="background:#FDECEE;color:#D63A4D">◍</div>
+          <div class="txt"><b>灵动岛进度</b><p>锁屏和灵动岛显示第几步</p></div>
+          <div class="switch"></div>
+        </div>
+      </div>
+
+      <div class="sechead"><h2>外观</h2></div>
+      <div class="list">
+        <div class="srow">
+          <div class="icon" style="background:#F0F3F8;color:#596474">◐</div>
+          <div class="txt"><b>浅色 / 深色 / 跟随系统</b><p>默认浅色</p></div>
+          <div style="font-size:11px;color:#A0A9B8">浅色 ›</div>
+        </div>
+        <div class="srow">
+          <div class="icon" style="background:#F0F3F8;color:#596474">◷</div>
+          <div class="txt"><b>刷新频率</b><p>有构建在跑 10 秒，闲时 60 秒</p></div>
+          <div style="font-size:11px;color:#A0A9B8">自动 ›</div>
+        </div>
+      </div>
+
+      <div class="sechead"><h2>关于</h2></div>
+      <div class="list">
+        <div class="srow">
+          <div class="icon" style="background:#F0F3F8;color:#596474">⌘</div>
+          <div class="txt"><b>构建眼 4.0</b><p>只做一件事：让你知道构建卡在哪</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><i>◉</i>总览</div>
+      <div class="tab"><i>◍</i>统计</div>
+      <div class="tab on"><i>≡</i>设置</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
