@@ -2,43 +2,37 @@ import SwiftUI
 
 struct OverviewView: View {
     @EnvironmentObject var store: Store
-    @State private var showSettings = false
+    @State private var selected: RunItem?
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
-                ScrollView {
-                    VStack(spacing: 12) {
-                        header
-                        if !store.hasToken {
-                            tokenCard
-                        }
-                        if let error = store.errorText {
-                            errorCard(error)
-                        }
-                        if store.active.isEmpty && store.items.isEmpty {
-                            emptyCard
-                        } else {
-                            activeSection
-                            if !queuedItems.isEmpty { queuedSection }
-                            recentSection
-                        }
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 12) {
+                    header
+                    if !store.hasToken {
+                        tokenCard
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 6)
-                    .padding(.bottom, 28)
+                    if let error = store.errorText {
+                        errorCard(error)
+                    }
+                    if store.active.isEmpty && store.items.isEmpty {
+                        emptyCard
+                    } else {
+                        activeSection
+                        if !queuedItems.isEmpty { queuedSection }
+                        if store.active.isEmpty { idleCard }
+                        recentSection
+                    }
                 }
-                .refreshable {
-                    await store.discover(force: true)
-                }
-            }
-            .navigationBarHidden(true)
-            .sheet(isPresented: $showSettings) {
-                SettingsView().environmentObject(store)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 96)
             }
         }
-        .navigationViewStyle(StackNavigationViewStyle())
+        .fullScreenCover(item: $selected) { item in
+            DetailView(item: item).environmentObject(store)
+        }
     }
 
     // MARK: 顶部
@@ -55,7 +49,28 @@ struct OverviewView: View {
             }
             Spacer()
             Button {
-                showSettings = true
+                Task { await store.discover(force: true) }
+            } label: {
+                Group {
+                    if store.discovering || store.loading {
+                        ProgressView().scaleEffect(0.75)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(Theme.sub)
+                    }
+                }
+                .frame(width: 36, height: 36)
+                .background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Theme.stroke, lineWidth: 1)
+                )
+            }
+            .padding(.trailing, 8)
+            Button {
+                store.tab = 2
             } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 15))
@@ -89,7 +104,7 @@ struct OverviewView: View {
 
     private var tokenCard: some View {
         Button {
-            showSettings = true
+            store.tab = 2
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "key.fill")
@@ -134,24 +149,53 @@ struct OverviewView: View {
                     : "去设置填 Token，之后新建的仓库会自动同步")
     }
 
-    // MARK: 正在跑
-
-    private var activeSection: some View {
-        VStack(spacing: 10) {
-            if !runningItems.isEmpty {
-                ForEach(runningItems) { item in
-                    NavigationLink(destination: DetailView(item: item)) {
-                        ActiveCard(item: item,
-                                   progress: store.progress[item.id] ?? RunProgress())
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
+    /// 没有构建在跑时也告诉用户一声，别让屏幕空着
+    private var idleCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "moon.zzz.fill")
+                .font(.system(size: 15))
+                .foregroundColor(Theme.dim)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("现在没有构建在跑")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundColor(Theme.text)
+                Text(idleSubtitle)
+                    .font(.system(size: 10.5))
+                    .foregroundColor(Theme.dim)
+            }
+            Spacer()
+            if store.loading {
+                ProgressView().scaleEffect(0.7)
             }
         }
+        .card(padding: 14)
     }
+
+    private var idleSubtitle: String {
+        if let last = store.lastRefresh {
+            return "每 8 秒自动检查一次 · \(agoText(last))刷新"
+        }
+        return "每 8 秒自动检查一次"
+    }
+
+    // MARK: 正在跑
 
     private var runningItems: [RunItem] {
         store.active.filter { !$0.run.isQueued }
+    }
+
+    private var activeSection: some View {
+        VStack(spacing: 10) {
+            ForEach(runningItems) { item in
+                Button {
+                    selected = item
+                } label: {
+                    ActiveCard(item: item,
+                               progress: store.progress[item.id] ?? RunProgress())
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        }
     }
 
     private var queuedItems: [RunItem] {
@@ -163,7 +207,9 @@ struct OverviewView: View {
             SectionHeader(title: "排队中", trailing: "\(queuedItems.count) 个")
             VStack(spacing: 0) {
                 ForEach(queuedItems) { item in
-                    NavigationLink(destination: DetailView(item: item)) {
+                    Button {
+                        selected = item
+                    } label: {
                         HStack(spacing: 12) {
                             Circle()
                                 .fill(Theme.orange)
@@ -199,7 +245,7 @@ struct OverviewView: View {
     // MARK: 最近
 
     private var recent: [RunItem] {
-        store.items.filter { $0.run.status == "completed" }.prefix(12).map { $0 }
+        Array(store.items.filter { $0.run.status == "completed" }.prefix(12))
     }
 
     private var recentSection: some View {
@@ -207,7 +253,9 @@ struct OverviewView: View {
             SectionHeader(title: "最近", trailing: weekSummary)
             VStack(spacing: 0) {
                 ForEach(recent) { item in
-                    NavigationLink(destination: DetailView(item: item)) {
+                    Button {
+                        selected = item
+                    } label: {
                         RecentRow(item: item)
                     }
                     .buttonStyle(PlainButtonStyle())

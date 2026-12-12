@@ -4,6 +4,7 @@ import UIKit
 struct SettingsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
+    @State private var showRepos = false
 
     @State private var tokenText = ""
     @State private var message: String?
@@ -16,31 +17,41 @@ struct SettingsView: View {
     @AppStorage("be4_appearance") private var appearance = "light"
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
-                ScrollView {
-                    VStack(spacing: 12) {
-                        accountCard
-                        syncCard
-                        alertCard
-                        barkCard
-                        appearanceCard
-                        aboutCard
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 12) {
+                    header
+                    accountCard
+                    syncCard
+                    alertCard
+                    barkCard
+                    appearanceCard
+                    aboutCard
                 }
-            }
-            .navigationTitle("设置")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("完成") { dismiss() }
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 96)
             }
         }
-        .navigationViewStyle(StackNavigationViewStyle())
+        .sheet(isPresented: $showRepos) {
+            RepoListView().environmentObject(store)
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("设置")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundColor(Theme.text)
+                Text("所有数据只在这台手机上")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.dim)
+            }
+            Spacer()
+        }
+        .padding(.bottom, 2)
     }
 
     // MARK: 账号
@@ -121,7 +132,9 @@ struct SettingsView: View {
 
     private var syncCard: some View {
         VStack(spacing: 0) {
-            NavigationLink(destination: RepoListView().environmentObject(store)) {
+            Button {
+                showRepos = true
+            } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "square.stack.3d.up.fill")
                         .font(.system(size: 13))
@@ -321,11 +334,42 @@ struct ToggleRow: View {
 
 struct RepoListView: View {
     @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            ScrollView {
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(Theme.sub)
+                            .frame(width: 34, height: 34)
+                            .background(Theme.card)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(Theme.stroke, lineWidth: 1)
+                            )
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("同步的仓库")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(Theme.text)
+                        Text("\(store.repos.filter { $0.hasWorkflow }.count) 个有 Actions 工作流")
+                            .font(.system(size: 9.5))
+                            .foregroundColor(Theme.dim)
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+
+                ScrollView {
                 VStack(spacing: 0) {
                     ForEach(store.repos.filter { $0.hasWorkflow }) { repo in
                         HStack(spacing: 12) {
@@ -362,9 +406,9 @@ struct RepoListView: View {
                     .font(.system(size: 10))
                     .foregroundColor(Theme.dim)
                     .padding(.horizontal, 28)
+                    .padding(.bottom, 30)
+            }
             }
         }
-        .navigationTitle("同步的仓库")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

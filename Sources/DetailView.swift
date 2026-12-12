@@ -12,6 +12,7 @@ struct DetailView: View {
     @State private var downloading: Int64?
     @State private var shareURL: URL?
     @State private var errorText: String?
+    @Environment(\.dismiss) private var dismiss
 
     private var live: RunItem {
         store.items.first { $0.id == item.id } ?? item
@@ -26,23 +27,24 @@ struct DetailView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 12) {
-                    topCard
-                    if progress.stuck != .none && isActive { stuckCard }
-                    stepsCard
-                    logCard
-                    artifactsCard
-                    linkCard
-                    if let errorText = errorText { errorCard(errorText) }
+            VStack(spacing: 0) {
+                topBar
+                ScrollView {
+                    VStack(spacing: 12) {
+                        topCard
+                        if progress.stuck != .none && isActive { stuckCard }
+                        stepsCard
+                        logCard
+                        artifactsCard
+                        linkCard
+                        if let errorText = errorText { errorCard(errorText) }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 40)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 28)
             }
         }
-        .navigationBarHidden(false)
-        .navigationTitle(live.repo.components(separatedBy: "/").last ?? live.repo)
-        .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .sheet(isPresented: $showLog) {
             if let job = primaryJob {
@@ -56,6 +58,41 @@ struct DetailView: View {
     }
 
     // MARK: 顶部
+
+    private var topBar: some View {
+        HStack(spacing: 12) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(Theme.sub)
+                    .frame(width: 34, height: 34)
+                    .background(Theme.card)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Theme.stroke, lineWidth: 1)
+                    )
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(live.repo.components(separatedBy: "/").last ?? live.repo)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(Theme.text)
+                    .lineLimit(1)
+                Text(live.repo)
+                    .font(.system(size: 9.5))
+                    .foregroundColor(Theme.dim)
+                    .lineLimit(1)
+            }
+            Spacer()
+            TagChip(text: isActive ? "进行中" : statusTitle(live.run.status, live.run.conclusion),
+                    color: statusColor(live.run.status, live.run.conclusion))
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+    }
 
     private var topCard: some View {
         VStack(spacing: 12) {

@@ -23,24 +23,35 @@ struct StatsView: View {
     }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
-                ScrollView {
-                    VStack(spacing: 12) {
-                        summary
-                        chartCard
-                        repoTable
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 12) {
+                    header
+                    summary
+                    chartCard
+                    repoTable
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 96)
             }
-            .navigationTitle("统计")
-            .navigationBarTitleDisplayMode(.inline)
         }
-        .navigationViewStyle(StackNavigationViewStyle())
+    }
+
+    private var header: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("统计")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundColor(Theme.text)
+                Text("最近 7 天的构建表现")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.dim)
+            }
+            Spacer()
+        }
+        .padding(.bottom, 2)
     }
 
     private var summary: some View {
