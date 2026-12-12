@@ -262,11 +262,13 @@ final class Store: ObservableObject {
         }
         UserDefaults.standard.set(Array(recordedRuns), forKey: "be4_recorded")
 
-        // 轮询节奏：有在跑 8 秒，闲 45 秒
+        // 轮询节奏：有在跑 8 秒；14 天内有活动 60 秒；其余 5 分钟
         var next = await MainActor.run { self.nextPoll }
         for repo in targets {
             let isBusy = activeItems.contains { $0.repo == repo.fullName }
-            next[repo.fullName] = now.addingTimeInterval(isBusy ? 8 : 45)
+            let last = activity[repo.fullName] ?? repo.lastActivity ?? .distantPast
+            let isRecent = now.timeIntervalSince(last) < 14 * 86400
+            next[repo.fullName] = now.addingTimeInterval(isBusy ? 8 : (isRecent ? 60 : 300))
         }
 
         await MainActor.run {

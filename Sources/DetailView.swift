@@ -40,6 +40,7 @@ struct DetailView: View {
                 .padding(.bottom, 28)
             }
         }
+        .navigationBarHidden(false)
         .navigationTitle(live.repo.components(separatedBy: "/").last ?? live.repo)
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
