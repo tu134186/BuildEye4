@@ -138,8 +138,8 @@ struct OverviewView: View {
 
     private var activeSection: some View {
         VStack(spacing: 10) {
-            if !store.active.isEmpty {
-                ForEach(store.active) { item in
+            if !runningItems.isEmpty {
+                ForEach(runningItems) { item in
                     NavigationLink(destination: DetailView(item: item)) {
                         ActiveCard(item: item,
                                    progress: store.progress[item.id] ?? RunProgress())
@@ -148,6 +148,10 @@ struct OverviewView: View {
                 }
             }
         }
+    }
+
+    private var runningItems: [RunItem] {
+        store.active.filter { !$0.run.isQueued }
     }
 
     private var queuedItems: [RunItem] {

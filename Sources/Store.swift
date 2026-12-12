@@ -132,7 +132,7 @@ final class Store: ObservableObject {
                 .filter { ($0.pushedAt ?? $0.updatedAt ?? .distantPast) > cutoff }
                 .prefix(40)
 
-            var known = await MainActor.run { Dictionary(uniqueKeysWithValues: self.repos.map { ($0.fullName, $0) }) }
+            let known = await MainActor.run { Dictionary(uniqueKeysWithValues: self.repos.map { ($0.fullName, $0) }) }
             var result: [RepoWatch] = []
 
             try await withThrowingTaskGroup(of: RepoWatch.self) { group in
@@ -143,7 +143,8 @@ final class Store: ObservableObject {
                         continue
                     }
                     group.addTask {
-                        let hasWorkflow = (try? await API.shared.workflowCount(repo: repo.fullName)) ?? 0 > 0
+                        let count = (try? await API.shared.workflowCount(repo: repo.fullName)) ?? 0
+                        let hasWorkflow = count > 0
                         return RepoWatch(fullName: repo.fullName, hasWorkflow: hasWorkflow)
                     }
                     index += 1

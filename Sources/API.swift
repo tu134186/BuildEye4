@@ -127,8 +127,7 @@ final class API {
 
     private func perform(_ method: String, _ path: String,
                          query: [URLQueryItem] = [],
-                         body: Data? = nil,
-                         allowRedirect: Bool = true) async throws -> Data {
+                         body: Data? = nil) async throws -> Data {
         guard let token = token, !token.isEmpty else { throw APIError.noToken }
         var req = URLRequest(url: try makeURL(path, query: query))
         req.httpMethod = method
@@ -163,7 +162,7 @@ final class API {
         do {
             return try decoder.decode(T.self, from: data)
         } catch {
-            throw APIError.decoding(String(describing: error).prefix(160).description)
+            throw APIError.decoding(String(String(describing: error).prefix(160)))
         }
     }
 
