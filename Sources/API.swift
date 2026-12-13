@@ -290,6 +290,12 @@ final class API {
         try await download("/repos/\(repo)/actions/jobs/\(jobID)/logs")
     }
 
+    /// 查剩余 API 额度（这个接口本身不计入额度）
+    func rateLimit() async throws -> (limit: Int, remaining: Int) {
+        let result: GHRateLimit = try await get("/rate_limit")
+        return (result.resources?.core?.limit ?? 0, result.resources?.core?.remaining ?? 0)
+    }
+
     /// workflow 自己上报的进度（commit status，context = build/progress）
     func selfReported(repo: String, ref: String) async throws -> GHStatus? {
         let combined: GHCombinedStatus = try await get("/repos/\(repo)/commits/\(ref)/status")

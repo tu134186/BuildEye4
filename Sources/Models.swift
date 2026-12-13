@@ -147,3 +147,19 @@ struct StepInfo: Identifiable {
     var isCurrent: Bool { status == "in_progress" }
     var isDone: Bool { status == "completed" }
 }
+
+
+// MARK: - API 额度
+
+struct GHRateLimit: Codable {
+    var resources: Resources?
+
+    struct Resources: Codable {
+        var core: Info?
+    }
+
+    struct Info: Codable {
+        var limit: Int?
+        var remaining: Int?
+    }
+}

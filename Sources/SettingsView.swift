@@ -274,7 +274,7 @@ struct SettingsView: View {
                 Text("构建眼")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(Theme.text)
-                Text("4.0.3")
+                Text("4.0.4")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.dim)
                 Spacer()
@@ -283,6 +283,18 @@ struct SettingsView: View {
                 .font(.system(size: 10))
                 .foregroundColor(Theme.dim)
                 .fixedSize(horizontal: false, vertical: true)
+            Divider().overlay(Theme.stroke).padding(.vertical, 4)
+            HStack {
+                Text("GitHub API 额度")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.sub)
+                Spacer()
+                Text(store.apiRemaining < 0
+                     ? "查询中…"
+                     : "\(store.apiRemaining) / \(store.apiLimit)（每小时重置）")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(store.apiRemaining >= 0 && store.apiRemaining < 500 ? Theme.red : Theme.green)
+            }
         }
         .card(padding: 16)
     }

@@ -24,6 +24,8 @@ final class Store: ObservableObject {
     @Published var lastRefresh: Date?
     @Published var discovering = false
     @Published var loading = false
+    @Published var apiLimit = 0
+    @Published var apiRemaining = -1
     @Published var hasToken = false
     @Published var tab = 0
 
@@ -38,6 +40,7 @@ final class Store: ObservableObject {
     private var polling = false
     private var recordedRuns: Set<String> = []
     private var lastDiscover = Date.distantPast
+    private var lastRateCheck = Date.distantPast
     private let kRepos = "be4_repos"
     private let kItems = "be4_last_items"
 
@@ -286,6 +289,16 @@ final class Store: ObservableObject {
             self.handleTransitions(merged)
             self.checkStuck(newProgress)
             self.updateLiveActivity(activeItems, progress: newProgress)
+        }
+
+        if Date().timeIntervalSince(lastRateCheck) > 120 {
+            lastRateCheck = Date()
+            if let rate = try? await API.shared.rateLimit() {
+                await MainActor.run {
+                    self.apiLimit = rate.limit
+                    self.apiRemaining = rate.remaining
+                }
+            }
         }
     }
 
