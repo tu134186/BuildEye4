@@ -19,19 +19,24 @@ struct SettingsView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 12) {
-                    header
-                    accountCard
-                    syncCard
-                    alertCard
-                    barkCard
-                    appearanceCard
-                    aboutCard
+            VStack(spacing: 0) {
+                header
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                    .background(Theme.bg)
+                ScrollView {
+                    VStack(spacing: 12) {
+                        accountCard
+                        syncCard
+                        alertCard
+                        barkCard
+                        appearanceCard
+                        aboutCard
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 96)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 96)
             }
         }
         .sheet(isPresented: $showRepos) {
@@ -269,7 +274,7 @@ struct SettingsView: View {
                 Text("构建眼")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(Theme.text)
-                Text("4.0.1")
+                Text("4.0.2")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.dim)
                 Spacer()

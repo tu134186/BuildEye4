@@ -8,7 +8,9 @@ def api(path):
     with urllib.request.urlopen(req,timeout=60) as r: return json.loads(r.read())
 
 arts=api(f"/repos/{REPO}/actions/artifacts?per_page=10")["artifacts"]
-art=[a for a in arts if a["name"]=="BuildEye-ipa"][0]
+cands=[a for a in arts if a["name"]=="BuildEye-ipa"]
+cands.sort(key=lambda a: a["created_at"], reverse=True)
+art=cands[0]
 print("artifact", art["id"], art["size_in_bytes"], art["expired"])
 url=f"https://api.github.com/repos/{REPO}/actions/artifacts/{art['id']}/zip"
 req=urllib.request.Request(url)

@@ -25,16 +25,21 @@ struct StatsView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 12) {
-                    header
-                    summary
-                    chartCard
-                    repoTable
+            VStack(spacing: 0) {
+                header
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                    .background(Theme.bg)
+                ScrollView {
+                    VStack(spacing: 12) {
+                        summary
+                        chartCard
+                        repoTable
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 96)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 96)
             }
         }
     }

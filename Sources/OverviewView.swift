@@ -7,9 +7,14 @@ struct OverviewView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            ScrollView {
+            VStack(spacing: 0) {
+                header
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                    .background(Theme.bg)
+                ScrollView {
                 VStack(spacing: 12) {
-                    header
                     if !store.hasToken {
                         tokenCard
                     }
@@ -26,8 +31,8 @@ struct OverviewView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
                 .padding(.bottom, 96)
+                }
             }
         }
         .fullScreenCover(item: $selected) { item in
