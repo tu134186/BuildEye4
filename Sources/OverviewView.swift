@@ -73,21 +73,7 @@ struct OverviewView: View {
                         .stroke(Theme.stroke, lineWidth: 1)
                 )
             }
-            .padding(.trailing, 8)
-            Button {
-                store.tab = 2
-            } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 15))
-                    .foregroundColor(Theme.sub)
-                    .frame(width: 36, height: 36)
-                    .background(Theme.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Theme.stroke, lineWidth: 1)
-                    )
-            }
+
         }
         .padding(.bottom, 2)
     }
@@ -150,7 +136,7 @@ struct OverviewView: View {
         EmptyHint(icon: "hammer",
                   title: store.hasToken ? "还没有发现构建" : "还没连接 GitHub",
                   subtitle: store.hasToken
-                    ? "仓库里有 Actions 工作流的话会自动出现在这里，下拉刷新试试"
+                    ? "仓库里有 Actions 工作流的话会自动出现在这里，点右上角刷新试试"
                     : "去设置填 Token，之后新建的仓库会自动同步")
     }
 

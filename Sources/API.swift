@@ -88,6 +88,9 @@ final class API {
     private let session = URLSession(configuration: .default)
     private let plainSession = URLSession(configuration: .default)
     private let decoder: JSONDecoder
+    private var etagCache: [String: String] = [:]
+    private var bodyCache: [String: Data] = [:]
+    private let cacheLock = NSLock()
 
     init() {
         let d = JSONDecoder()
@@ -140,14 +143,38 @@ final class API {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
 
+        // 条件请求：没变化时 GitHub 返回 304，不占 API 额度，所以可以放心高频轮询
+        let cacheKey = path + "?" + query.map { "\($0.name)=\($0.value ?? "")" }.joined(separator: "&")
+        let isCacheable = (method == "GET")
+        if isCacheable {
+            cacheLock.lock()
+            let etag = etagCache[cacheKey]
+            cacheLock.unlock()
+            if let etag = etag {
+                req.setValue(etag, forHTTPHeaderField: "If-None-Match")
+            }
+        }
+
         do {
             let (data, response) = try await session.data(for: req)
             guard let http = response as? HTTPURLResponse else {
                 throw APIError.network("没有收到响应")
             }
+            if http.statusCode == 304 {
+                cacheLock.lock()
+                let cached = bodyCache[cacheKey]
+                cacheLock.unlock()
+                if let cached = cached { return cached }
+            }
             guard (200..<300).contains(http.statusCode) else {
                 let text = String(data: data, encoding: .utf8) ?? ""
                 throw APIError.http(http.statusCode, String(text.prefix(160)))
+            }
+            if isCacheable, let etag = http.value(forHTTPHeaderField: "ETag") {
+                cacheLock.lock()
+                etagCache[cacheKey] = etag
+                bodyCache[cacheKey] = data
+                cacheLock.unlock()
             }
             return data
         } catch let error as APIError {
