@@ -303,9 +303,8 @@ private struct ForgeScene: View {
                 )
                 .offset(y: 22)
 
-            // 机械臂 + 锤子
-            ZStack(alignment: .bottom) {
-                TealSolid(width: 11, height: 50, corner: 5.5)
+            // 机械臂 + 锤子（关节在右上，臂向左下锤到铁砧）
+            VStack(spacing: 0) {
                 Circle()
                     .fill(
                         RadialGradient(colors: [Color(hex: 0x8AF0DB), Color(hex: 0x17B898),
@@ -314,8 +313,7 @@ private struct ForgeScene: View {
                                        startRadius: 1, endRadius: 9)
                     )
                     .frame(width: 17, height: 17)
-                    .offset(y: -42)
-                // 锤头
+                TealSolid(width: 11, height: 40, corner: 5.5)
                 ZStack {
                     RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                         .fill(
@@ -329,10 +327,9 @@ private struct ForgeScene: View {
                         .frame(width: 27, height: 2)
                         .offset(y: -3)
                 }
-                .offset(y: 5)
             }
             .rotationEffect(.degrees(angle), anchor: .top)
-            .offset(x: 40, y: -30)
+            .offset(x: 20, y: -42)
 
             // 火花
             ForEach(0..<4, id: \.self) { index in
@@ -695,9 +692,11 @@ struct WorkbenchCard: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            // 动画区：整条铺满，文字浮在左下角
+            topInfoRow
+
+            // 动画区：整条铺满，上面不压任何东西
             GeometryReader { geo in
-                ZStack(alignment: .bottomLeading) {
+                ZStack {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(
                             RadialGradient(
@@ -709,15 +708,11 @@ struct WorkbenchCard: View {
                     WorkbenchAnimation(theme: theme,
                                        busy: busy,
                                        progress: demo ? 0.62 : progress.percent,
-                                       scale: min(1.35, geo.size.width / 300))
+                                       scale: min(2.1, geo.size.height / 96))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    hud
-                        .padding(.leading, 11)
-                        .padding(.bottom, 10)
                 }
             }
-            .frame(height: 176)
+            .frame(height: 188)
 
             ProgressBar(percent: barPercent,
                         color: active?.run.isQueued == true ? Theme.orange : Theme.accent)
@@ -731,63 +726,50 @@ struct WorkbenchCard: View {
         )
     }
 
-    private var barPercent: Double {
-        if demo { return 0.62 }
-        return active == nil ? 0 : progress.percent
-    }
+    // MARK: 动画上方的一行信息
 
-    // MARK: 悬浮玻璃牌
-
-    private var hud: some View {
-        VStack(alignment: .leading, spacing: 1) {
+    private var topInfoRow: some View {
+        HStack(spacing: 6) {
             if let item = active {
-                HStack(spacing: 5) {
-                    Text(item.repo)
-                        .font(.system(size: 12.5, weight: .bold))
-                        .foregroundColor(Theme.text)
-                        .lineLimit(1)
-                    if let branch = item.run.headBranch, !branch.isEmpty {
-                        Text("⑂ \(branch)")
-                            .font(.system(size: 8.5))
-                            .foregroundColor(Theme.dim)
-                            .lineLimit(1)
-                    }
-                }
-                HStack(alignment: .lastTextBaseline, spacing: 5) {
-                    Text("\(Int((progress.percent * 100).rounded()))%")
-                        .font(.system(size: 23, weight: .bold, design: .rounded))
-                        .foregroundColor(Theme.accent)
-                        .monospacedDigit()
-                    Text(stageText)
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundColor(item.run.isQueued ? Theme.orange : Theme.accent)
-                        .lineLimit(1)
-                }
-                Text("已用 \(durationText(progress.elapsed))" + (progress.eta.map { " · 预计还要 \(durationText($0))" } ?? ""))
-                    .font(.system(size: 8.5))
-                    .foregroundColor(Theme.dim)
+                Text(item.repo)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(Theme.text)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let branch = item.run.headBranch, !branch.isEmpty {
+                    Text("⑂ \(branch)")
+                        .font(.system(size: 9.5))
+                        .foregroundColor(Theme.dim)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Text("\(Int((progress.percent * 100).rounded()))%")
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .foregroundColor(item.run.isQueued ? Theme.orange : Theme.accent)
+                    .monospacedDigit()
+                Text(stageText)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundColor(item.run.isQueued ? Theme.orange : Theme.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             } else {
                 Text("现在没有构建在跑")
-                    .font(.system(size: 12.5, weight: .bold))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundColor(Theme.text)
-                Text("工作台在休息 · 每 12 秒看一眼")
-                    .font(.system(size: 9.5))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text("工作台在休息")
+                    .font(.system(size: 10.5))
                     .foregroundColor(Theme.dim)
                     .lineLimit(1)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(Color.white.opacity(0.82))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .stroke(Color.white.opacity(0.9), lineWidth: 1)
-                )
-                .shadow(color: Color.black.opacity(0.09), radius: 8, x: 0, y: 4)
-        )
+        .padding(.horizontal, 3)
+    }
+
+    private var barPercent: Double {
+        if demo { return 0.62 }
+        return active == nil ? 0 : progress.percent
     }
 
     // MARK: 底部四格
