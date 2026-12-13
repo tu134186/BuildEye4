@@ -24,6 +24,7 @@ final class Store: ObservableObject {
     @Published var lastRefresh: Date?
     @Published var discovering = false
     @Published var loading = false
+    @Published var isForeground = true
     @Published var apiLimit = 0
     @Published var apiRemaining = -1
     @Published var hasToken = false
@@ -65,6 +66,13 @@ final class Store: ObservableObject {
                 await discover(force: true)
             }
         }
+    }
+
+    /// 打开 App / 切回总览时立刻把所有仓库查一遍，不用等下一个周期
+    func burstRefresh() {
+        guard hasToken else { return }
+        nextPoll.removeAll()
+        tick()
     }
 
     func restartTimer() {
@@ -267,13 +275,16 @@ final class Store: ObservableObject {
         }
         UserDefaults.standard.set(Array(recordedRuns), forKey: "be4_recorded")
 
-        // 轮询节奏：有在跑 6 秒；14 天内有活动 12 秒；其余 60 秒（ETag 304 不耗额度）
+        // 轮询节奏（ETag 304 不耗额度，但省电）：
+        // 有构建在跑 6 秒；用户正看着总览时，7 天内活跃的仓库 20 秒；其余 60 秒
+        let watching = await MainActor.run { self.isForeground && self.tab == 0 }
         var next = await MainActor.run { self.nextPoll }
         for repo in targets {
             let isBusy = activeItems.contains { $0.repo == repo.fullName }
             let last = activity[repo.fullName] ?? repo.lastActivity ?? .distantPast
-            let isRecent = now.timeIntervalSince(last) < 14 * 86400
-            next[repo.fullName] = now.addingTimeInterval(isBusy ? 6 : (isRecent ? 12 : 60))
+            let isRecent = now.timeIntervalSince(last) < 7 * 86400
+            let idleInterval: TimeInterval = (watching && isRecent) ? 20 : 60
+            next[repo.fullName] = now.addingTimeInterval(isBusy ? 6 : idleInterval)
         }
 
         await MainActor.run {

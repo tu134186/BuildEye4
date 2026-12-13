@@ -46,8 +46,12 @@ struct RootView: View {
         .preferredColorScheme(Appearance(rawValue: appearance)?.scheme)
         .onChange(of: phase) { value in
             if value == .active {
+                store.isForeground = true
                 store.refreshTokenState()
+                store.burstRefresh()
                 Task { await store.discover(force: false) }
+            } else {
+                store.isForeground = false
             }
         }
     }

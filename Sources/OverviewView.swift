@@ -38,6 +38,10 @@ struct OverviewView: View {
         .fullScreenCover(item: $selected) { item in
             DetailView(item: item).environmentObject(store)
         }
+        .onAppear {
+            if let last = store.lastRefresh, Date().timeIntervalSince(last) < 3 { return }
+            store.burstRefresh()
+        }
     }
 
     // MARK: 顶部
@@ -164,9 +168,9 @@ struct OverviewView: View {
 
     private var idleSubtitle: String {
         if let last = store.lastRefresh {
-            return "每 8 秒自动检查一次 · \(agoText(last))刷新"
+            return "有构建时 6 秒检查 · 平时 60 秒 · \(agoText(last))刷新"
         }
-        return "每 8 秒自动检查一次"
+        return "有构建时 6 秒检查 · 平时 60 秒"
     }
 
     // MARK: 正在跑
