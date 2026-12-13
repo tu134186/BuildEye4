@@ -320,7 +320,7 @@ struct SettingsView: View {
                 Text("构建眼")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(Theme.text)
-                Text("4.3.2")
+                Text("4.3.3")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.dim)
                 Spacer()

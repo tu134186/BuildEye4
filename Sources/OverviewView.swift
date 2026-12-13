@@ -30,7 +30,7 @@ struct OverviewView: View {
                     if store.active.isEmpty && store.items.isEmpty {
                         emptyCard
                     } else {
-                        activeSection
+                        if !otherRunning.isEmpty { otherRunningSection }
                         if !queuedItems.isEmpty { queuedSection }
                         recentSection
                     }
@@ -186,21 +186,49 @@ struct OverviewView: View {
 
     // MARK: 正在跑
 
-    private var runningItems: [RunItem] {
+    private var otherRunning: [RunItem] {
         store.active.filter { !$0.run.isQueued && $0.id != heroItem?.id }
     }
 
-    private var activeSection: some View {
-        VStack(spacing: 10) {
-            ForEach(runningItems) { item in
-                Button {
-                    selected = item
-                } label: {
-                    ActiveCard(item: item,
-                               progress: store.progress[item.id] ?? RunProgress())
+    private var otherRunningSection: some View {
+        VStack(spacing: 0) {
+            SectionHeader(title: "其他在跑", trailing: "\(otherRunning.count) 个")
+            VStack(spacing: 0) {
+                ForEach(otherRunning) { item in
+                    Button {
+                        selected = item
+                    } label: {
+                        HStack(spacing: 10) {
+                            PulseDot(color: Theme.accent, size: 8)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.repo)
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .foregroundColor(Theme.text)
+                                    .lineLimit(1)
+                                Text(store.progress[item.id]?.stage ?? "进行中")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(Theme.dim)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            Text("\(Int(((store.progress[item.id]?.percent ?? 0) * 100).rounded()))%")
+                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .foregroundColor(Theme.accent)
+                                .monospacedDigit()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(Theme.dim)
+                        }
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 11)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    if item.id != otherRunning.last?.id {
+                        Divider().overlay(Theme.stroke).padding(.leading, 15)
+                    }
                 }
-                .buttonStyle(PlainButtonStyle())
             }
+            .card(padding: 0)
         }
     }
 
@@ -285,87 +313,7 @@ struct OverviewView: View {
     }
 }
 
-// MARK: - 正在跑的卡片
-
-struct ActiveCard: View {
-    var item: RunItem
-    var progress: RunProgress
-
-    private var ringColor: Color {
-        switch progress.stuck {
-        case .stuck: return Theme.red
-        case .slow: return Theme.orange
-        default: return Theme.accent
-        }
-    }
-
-    private var etaText: String {
-        if let eta = progress.eta, eta > 0 {
-            return "已用 \(durationText(progress.elapsed)) · 预计还要 \(durationText(eta))"
-        }
-        return "已用 \(durationText(progress.elapsed))"
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 14) {
-                PercentRing(percent: progress.percent, size: 84, lineWidth: 8, color: ringColor)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.repo)
-                        .font(.system(size: 15.5, weight: .bold))
-                        .foregroundColor(Theme.text)
-                        .lineLimit(1)
-                    if let branch = item.run.headBranch, !branch.isEmpty {
-                        BranchChip(branch: branch)
-                    }
-                    Text(progress.stage)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(ringColor)
-                        .lineLimit(1)
-                        .padding(.top, 2)
-                    Text(etaText)
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.dim)
-                        .monospacedDigit()
-                }
-                Spacer(minLength: 0)
-            }
-
-            ProgressBar(percent: progress.percent, color: ringColor)
-                .padding(.top, 12)
-
-            if !progress.detail.isEmpty && !progress.detail.hasPrefix("这一步已经跑了") {
-                LogTail(text: progress.detail)
-                    .padding(.top, 10)
-            }
-
-            HStack(spacing: 6) {
-                if progress.stepTotal > 0 {
-                    Text("第 \(max(1, progress.stepIndex)) / \(progress.stepTotal) 步")
-                        .font(.system(size: 10))
-                        .foregroundColor(Theme.dim)
-                }
-                if progress.measured {
-                    TagChip(text: "精确", color: Theme.green)
-                }
-                if progress.stuck == .slow {
-                    TagChip(text: "比平时慢", color: Theme.orange)
-                } else if progress.stuck == .stuck {
-                    TagChip(text: "可能卡住", color: Theme.red)
-                }
-                Spacer()
-                Text("查看详情")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundColor(Theme.accent)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundColor(Theme.accent)
-            }
-            .padding(.top, 10)
-        }
-        .card(padding: 16)
-    }
-}
+// MARK: - 进度条
 
 struct ProgressBar: View {
     var percent: Double

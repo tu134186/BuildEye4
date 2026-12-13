@@ -216,10 +216,14 @@ final class Store: ObservableObject {
             merged.append(contentsOf: runs.map { RunItem(repo: repo, run: $0) })
             if let newest = runs.first?.updatedAt { activity[repo] = newest }
         }
+        // 按 id 去重（防止同一构建在不同轮询里被加两次）
+        var seenIDs = Set<String>()
+        merged = merged.filter { seenIDs.insert($0.id).inserted }
         merged.sort { ($0.run.createdAt ?? .distantPast) > ($1.run.createdAt ?? .distantPast) }
         if merged.count > 120 { merged = Array(merged.prefix(120)) }
 
-        let activeItems = merged.filter { $0.run.isActive }
+        var activeSeen = Set<String>()
+        let activeItems = merged.filter { $0.run.isActive && activeSeen.insert($0.id).inserted }
         let now = Date()
 
         // 拉 jobs + 自报进度
