@@ -23,6 +23,7 @@ final class Store: ObservableObject {
     @Published var errorText: String?
     @Published var lastRefresh: Date?
     @Published var discovering = false
+    @Published var loading = false
     @Published var hasToken = false
     @Published var tab = 0
 
@@ -181,6 +182,7 @@ final class Store: ObservableObject {
 
     private func poll(repos targets: [RepoWatch]) async {
         guard !targets.isEmpty else { return }
+        await MainActor.run { self.loading = true }
         var fetched: [(String, [GHRun])] = []
 
         await withTaskGroup(of: (String, [GHRun]?).self) { group in
@@ -277,6 +279,7 @@ final class Store: ObservableObject {
             self.progress = newProgress
             self.nextPoll = next
             self.lastRefresh = now
+            self.loading = false
             self.errorText = nil
             self.updateRepoActivity(activity)
             self.persistItems()
