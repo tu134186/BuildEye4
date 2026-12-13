@@ -708,11 +708,12 @@ struct WorkbenchCard: View {
                     WorkbenchAnimation(theme: theme,
                                        busy: busy,
                                        progress: demo ? 0.62 : progress.percent,
-                                       scale: min(2.1, geo.size.height / 96))
+                                       scale: min(1.72, (geo.size.height - 16) / 100))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .clipped()
             }
-            .frame(height: 188)
+            .frame(height: 186)
 
             ProgressBar(percent: barPercent,
                         color: active?.run.isQueued == true ? Theme.orange : Theme.accent)
