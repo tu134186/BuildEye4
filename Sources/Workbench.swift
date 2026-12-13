@@ -18,15 +18,73 @@ enum WorkbenchTheme: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .printer: return "打印头左右扫，模型一层层长高"
-        case .forge: return "机械臂敲铁砧，火花四溅"
-        case .hamster: return "仓鼠在轮子里拼命跑"
-        case .gears: return "齿轮咬合转，传送带送出成品"
+        case .printer: return "打印头扫动 · 模型逐层生长"
+        case .forge: return "机械臂锤击 · 火花四溅"
+        case .hamster: return "轮子飞转 · 小家伙拼命跑"
+        case .gears: return "齿轮咬合 · 成品送出"
         }
     }
 
     static func from(_ raw: String) -> WorkbenchTheme {
         WorkbenchTheme(rawValue: raw) ?? .printer
+    }
+}
+
+// MARK: - 通用零件
+
+/// 金属质感：中间亮、两边暗的竖向渐变，用来画立柱 / 横梁
+private struct MetalBar: View {
+    var width: CGFloat
+    var height: CGFloat
+    var corner: CGFloat = 4
+    var vertical = true
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: corner, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color(hex: 0x333C48), Color(hex: 0x7E8B9C),
+                             Color(hex: 0x5A6675), Color(hex: 0x262D37)],
+                    startPoint: vertical ? .leading : .top,
+                    endPoint: vertical ? .trailing : .bottom
+                )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: corner, style: .continuous)
+                    .fill(
+                        LinearGradient(colors: [.white.opacity(0.28), .clear],
+                                       startPoint: .top, endPoint: .center)
+                    )
+                    .padding(vertical ? 2 : 1.5)
+            )
+            .frame(width: width, height: height)
+    }
+}
+
+/// 青绿塑料 / 金属，用于打印头、机械臂
+private struct TealSolid: View {
+    var width: CGFloat
+    var height: CGFloat
+    var corner: CGFloat = 5
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: corner, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color(hex: 0x63EBCE), Color(hex: 0x17B898), Color(hex: 0x08715D)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: corner, style: .continuous)
+                    .fill(
+                        LinearGradient(colors: [.white.opacity(0.45), .clear],
+                                       startPoint: .top, endPoint: .center)
+                    )
+                    .padding(1.5)
+            )
+            .frame(width: width, height: height)
+            .shadow(color: Color(hex: 0x075747).opacity(0.35), radius: 2, x: 0, y: 2)
     }
 }
 
@@ -39,7 +97,7 @@ struct WorkbenchAnimation: View {
     var scale: CGFloat = 1
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !busy)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !busy)) { context in
             let t = busy ? context.date.timeIntervalSinceReferenceDate : 0
             Group {
                 switch theme {
@@ -54,6 +112,8 @@ struct WorkbenchAnimation: View {
                 }
             }
             .scaleEffect(scale)
+            .opacity(busy ? 1 : 0.55)
+            .saturation(busy ? 1 : 0.55)
         }
     }
 }
@@ -65,70 +125,110 @@ private struct PrinterScene: View {
     var busy: Bool
     var progress: Double
 
-    private let frameColor = Color(hex: 0x3B4657)
-    private let layerColor = Color(hex: 0x2BC0A0)
-
     private var sweep: CGFloat {
         guard busy else { return 0 }
-        return CGFloat(sin(t * 2 * .pi / 1.6)) * 21
+        return CGFloat(sin(t * 2 * .pi / 1.6)) * 19
     }
 
     private var layers: Int {
-        if busy { return max(2, min(6, Int(ceil(progress * 6)))) }
-        return 2
+        guard busy else { return 1 }
+        return max(2, min(6, Int(ceil(progress * 6))))
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(frameColor)
-                .frame(height: 7)
+        ZStack {
+            // 地面阴影
+            Ellipse()
+                .fill(Color.black.opacity(0.10))
+                .frame(width: 126, height: 12)
+                .blur(radius: 4)
+                .offset(y: 40)
 
-            HStack(spacing: 0) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(frameColor)
-                    .frame(width: 7)
+            VStack(spacing: 0) {
+                // 顶部横梁
+                MetalBar(width: 132, height: 13, corner: 4, vertical: false)
+                    .offset(y: 1)
 
                 ZStack(alignment: .top) {
-                    VStack(spacing: 2) {
+                    HStack(alignment: .top, spacing: 0) {
+                        MetalBar(width: 11, height: 92, corner: 3.5)
                         Spacer(minLength: 0)
-                        VStack(spacing: 2) {
-                            ForEach(0..<layers, id: \.self) { index in
-                                RoundedRectangle(cornerRadius: 1.5)
-                                    .fill(layerColor.opacity(busy ? 0.95 : 0.3))
-                                    .frame(width: 52, height: 5)
-                            }
-                        }
-                        .padding(.bottom, 9)
+                        MetalBar(width: 11, height: 92, corner: 3.5)
                     }
-
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(layerColor)
-                        .frame(width: 18, height: 12)
-                        .overlay(
-                            Rectangle()
-                                .fill(layerColor.opacity(0.75))
-                                .frame(width: 4, height: 4)
-                                .offset(y: 7)
-                        )
-                        .offset(x: sweep, y: 4)
-                        .shadow(color: layerColor.opacity(busy ? 0.35 : 0), radius: 3)
                 }
-
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(frameColor)
-                    .frame(width: 7)
+                .frame(width: 132, height: 92)
             }
-            .frame(height: 79)
+            .offset(y: -8)
 
-            RoundedRectangle(cornerRadius: 3)
-                .fill(Color(hex: 0xC3CCDA))
-                .frame(width: 112, height: 6)
+            // 打印床
+            ZStack {
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(
+                        LinearGradient(colors: [Color(hex: 0xD9E2EE), Color(hex: 0xAAB6C7)],
+                                       startPoint: .top, endPoint: .bottom)
+                    )
+                    .frame(width: 112, height: 8)
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(Color.white.opacity(0.45))
+                    .frame(width: 108, height: 2)
+                    .offset(y: -2)
+            }
+            .offset(y: 34)
+
+            // 打印出来的模型
+            VStack(spacing: 2) {
+                Spacer(minLength: 0)
+                ForEach(0..<layers, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(
+                            LinearGradient(colors: [Color(hex: 0x8CF2DC), Color(hex: 0x2CC3A2),
+                                                    Color(hex: 0x0F8B73)],
+                                           startPoint: .top, endPoint: .bottom)
+                        )
+                        .frame(width: 44 + CGFloat(index) * 2.2, height: 5)
+                }
+            }
+            .frame(height: 40, alignment: .bottom)
+            .offset(y: 37)
+
+            // 打印头
+            VStack(spacing: 0) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 2.5)
+                        .fill(
+                            LinearGradient(colors: [Color(hex: 0x5A6675), Color(hex: 0x2C343F)],
+                                           startPoint: .top, endPoint: .bottom)
+                        )
+                        .frame(width: 18, height: 10)
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(Color.white.opacity(0.20))
+                        .frame(width: 15, height: 2)
+                        .offset(y: -2.5)
+                }
+                TealSolid(width: 24, height: 17, corner: 4.5)
+                // 喷嘴
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: 0))
+                    path.addLine(to: CGPoint(x: 9, y: 0))
+                    path.addLine(to: CGPoint(x: 6, y: 9))
+                    path.addLine(to: CGPoint(x: 3, y: 9))
+                    path.closeSubpath()
+                }
+                .fill(Color(hex: 0x075747))
+                .frame(width: 9, height: 9)
+                Circle()
+                    .fill(
+                        RadialGradient(colors: [Color.white, Color(hex: 0x63EBCE).opacity(0.7),
+                                                .clear],
+                                       center: .center, startRadius: 0, endRadius: 5)
+                    )
+                    .frame(width: 10, height: 10)
+                    .blur(radius: 1)
+            }
+            .offset(x: sweep, y: -22)
         }
-        .frame(width: 132, height: 92)
+        .frame(width: 132, height: 96)
     }
-
-    private var stackHeight: CGFloat { CGFloat(layers) * 7 }
 }
 
 // MARK: - 2. 打铁铺
@@ -137,72 +237,117 @@ private struct ForgeScene: View {
     var t: TimeInterval
     var busy: Bool
 
-    private let armColor = Color(hex: 0x0D9C81)
-    private let dark = Color(hex: 0x2A3341)
-
     private var cycle: Double {
         guard busy else { return 0 }
         return t.truncatingRemainder(dividingBy: 0.62) / 0.62
     }
 
     private var angle: Double {
-        guard busy else { return 58 }
+        guard busy else { return 56 }
         let p = cycle
-        if p < 0.38 { return 22 - 40 * (p / 0.38) }
-        if p < 0.52 { return -18 }
-        if p < 0.70 { return -18 + 42 * ((p - 0.52) / 0.18) }
-        return 24 - 2 * ((p - 0.70) / 0.30)
+        if p < 0.38 { return 20 - 36 * (p / 0.38) }
+        if p < 0.52 { return -16 }
+        if p < 0.70 { return -16 + 39 * ((p - 0.52) / 0.18) }
+        return 23
     }
 
     private var sparkProgress: Double {
-        guard busy else { return 1 }
-        return min(1, cycle / 0.45)
+        busy ? min(1, cycle / 0.45) : 1
     }
 
     var body: some View {
         ZStack {
-            // 底座
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color(hex: 0xC3CCDA))
-                .frame(width: 28, height: 7)
-                .offset(y: 42)
+            // 地面阴影
+            Ellipse()
+                .fill(Color.black.opacity(0.11))
+                .frame(width: 104, height: 11)
+                .blur(radius: 4)
+                .offset(y: 40)
+
+            // 木桩
+            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                .fill(
+                    LinearGradient(colors: [Color(hex: 0xB08A63), Color(hex: 0x7A5638)],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+                .frame(width: 28, height: 17)
+                .overlay(
+                    Rectangle()
+                        .fill(Color(hex: 0xC79E75).opacity(0.8))
+                        .frame(height: 3)
+                        .offset(y: -7)
+                )
+                .offset(y: 38)
 
             // 铁砧
             AnvilShape()
                 .fill(
-                    LinearGradient(colors: [Color(hex: 0x5A6678), Color(hex: 0x3E4857)],
-                                   startPoint: .top, endPoint: .bottom)
+                    LinearGradient(
+                        colors: [Color(hex: 0xA6B2C4), Color(hex: 0x6C7A8D),
+                                 Color(hex: 0x3C4655), Color(hex: 0x232A34)],
+                        startPoint: .top, endPoint: .bottom
+                    )
                 )
-                .frame(width: 46, height: 17)
-                .offset(y: 30)
+                .frame(width: 84, height: 21)
+                .overlay(
+                    AnvilShape()
+                        .fill(
+                            LinearGradient(colors: [.white.opacity(0.30), .clear],
+                                           startPoint: .top, endPoint: .center)
+                        )
+                        .padding(.horizontal, 3)
+                )
+                .offset(y: 22)
 
-            // 机械臂
+            // 机械臂 + 锤子
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(LinearGradient(colors: [armColor, Color(hex: 0x0A7C67)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .frame(width: 9, height: 46)
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(dark)
-                    .frame(width: 27, height: 11)
-                    .offset(y: 4)
+                TealSolid(width: 11, height: 50, corner: 5.5)
+                Circle()
+                    .fill(
+                        RadialGradient(colors: [Color(hex: 0x8AF0DB), Color(hex: 0x17B898),
+                                                Color(hex: 0x07584A)],
+                                       center: UnitPoint(x: 0.35, y: 0.3),
+                                       startRadius: 1, endRadius: 9)
+                    )
+                    .frame(width: 17, height: 17)
+                    .offset(y: -42)
+                // 锤头
+                ZStack {
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                        .fill(
+                            LinearGradient(colors: [Color(hex: 0x525E6E), Color(hex: 0x2C3541),
+                                                    Color(hex: 0x161C24)],
+                                           startPoint: .top, endPoint: .bottom)
+                        )
+                        .frame(width: 31, height: 12)
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(Color.white.opacity(0.25))
+                        .frame(width: 27, height: 2)
+                        .offset(y: -3)
+                }
+                .offset(y: 5)
             }
             .rotationEffect(.degrees(angle), anchor: .top)
-            .offset(x: 40, y: -32)
+            .offset(x: 40, y: -30)
 
             // 火花
             ForEach(0..<4, id: \.self) { index in
-                let dx = [-16.0, 13.0, -7.0, 21.0][index]
+                let dx = [-15.0, 12.0, -6.0, 20.0][index]
                 let dy = [-22.0, -26.0, -30.0, -14.0][index]
                 Circle()
-                    .fill(Color(hex: 0xFFB020))
-                    .frame(width: 3.2, height: 3.2)
+                    .fill(
+                        RadialGradient(colors: [.white, Color(hex: 0xFFE9A8),
+                                                Color(hex: 0xFFA928).opacity(0.85),
+                                                Color(hex: 0xFF7A00).opacity(0)],
+                                       center: .center, startRadius: 0, endRadius: 5)
+                    )
+                    .frame(width: 11, height: 11)
                     .offset(x: dx * sparkProgress,
-                            y: 18 + dy * sparkProgress)
+                            y: 12 + dy * sparkProgress)
                     .opacity(busy ? (1 - sparkProgress) : 0)
             }
         }
-        .frame(width: 132, height: 92)
+        .frame(width: 132, height: 96)
     }
 }
 
@@ -211,14 +356,14 @@ private struct AnvilShape: Shape {
         var path = Path()
         let w = rect.width
         let h = rect.height
-        path.move(to: CGPoint(x: w * 0.06, y: 0))
-        path.addLine(to: CGPoint(x: w * 0.94, y: 0))
-        path.addLine(to: CGPoint(x: w * 0.84, y: h * 0.62))
-        path.addLine(to: CGPoint(x: w * 0.96, y: h * 0.62))
-        path.addLine(to: CGPoint(x: w * 0.96, y: h))
-        path.addLine(to: CGPoint(x: w * 0.04, y: h))
-        path.addLine(to: CGPoint(x: w * 0.04, y: h * 0.62))
-        path.addLine(to: CGPoint(x: w * 0.16, y: h * 0.62))
+        path.move(to: CGPoint(x: w * 0.08, y: 0))
+        path.addLine(to: CGPoint(x: w * 0.92, y: 0))
+        path.addLine(to: CGPoint(x: w * 0.83, y: h * 0.62))
+        path.addLine(to: CGPoint(x: w * 0.95, y: h * 0.62))
+        path.addLine(to: CGPoint(x: w * 0.95, y: h))
+        path.addLine(to: CGPoint(x: w * 0.05, y: h))
+        path.addLine(to: CGPoint(x: w * 0.05, y: h * 0.62))
+        path.addLine(to: CGPoint(x: w * 0.17, y: h * 0.62))
         path.closeSubpath()
         return path
     }
@@ -229,10 +374,6 @@ private struct AnvilShape: Shape {
 private struct HamsterScene: View {
     var t: TimeInterval
     var busy: Bool
-
-    private let wheelColor = Color(hex: 0xC6D0DD)
-    private let fur = Color(hex: 0xE8B77A)
-    private let furLight = Color(hex: 0xEFC48F)
 
     private var rotation: Double {
         guard busy else { return 0 }
@@ -246,53 +387,104 @@ private struct HamsterScene: View {
 
     var body: some View {
         ZStack {
+            Ellipse()
+                .fill(Color.black.opacity(0.10))
+                .frame(width: 100, height: 11)
+                .blur(radius: 4)
+                .offset(y: 37)
+
+            // 底座
+            RoundedRectangle(cornerRadius: 2.2, style: .continuous)
+                .fill(
+                    LinearGradient(colors: [Color(hex: 0xDEE7F2), Color(hex: 0xB4C1D2)],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+                .frame(width: 96, height: 5)
+                .offset(y: 33)
+
             // 轮子
             ZStack {
                 Circle()
-                    .stroke(wheelColor, lineWidth: 5)
+                    .fill(Color(hex: 0xFDFEFF).opacity(busy ? 0.94 : 0.72))
+                Circle()
+                    .stroke(
+                        AngularGradient(
+                            colors: [Color(hex: 0xE8EEF7), Color(hex: 0xAEBACB),
+                                     Color(hex: 0xDCE5F0), Color(hex: 0x8E9BAE),
+                                     Color(hex: 0xE8EEF7)],
+                            center: .center
+                        ),
+                        lineWidth: 7
+                    )
                 ForEach(0..<4, id: \.self) { index in
                     Rectangle()
-                        .fill(wheelColor.opacity(0.7))
-                        .frame(width: 2, height: 66)
+                        .fill(Color(hex: 0xD8E1EC))
+                        .frame(width: 1.6, height: 62)
                         .rotationEffect(.degrees(Double(index) * 45))
                 }
+                Circle()
+                    .fill(Color(hex: 0xC3CEDA))
+                    .frame(width: 8, height: 8)
             }
-            .frame(width: 74, height: 74)
+            .frame(width: 82, height: 82)
             .rotationEffect(.degrees(rotation))
+            .shadow(color: Color.black.opacity(0.06), radius: 3, x: 0, y: 2)
 
             // 仓鼠
             ZStack {
+                // 尾巴
                 Ellipse()
-                    .fill(fur)
-                    .frame(width: 36, height: 24)
-                    .offset(x: 0, y: 4)
-                Circle()
-                    .fill(furLight)
-                    .frame(width: 22, height: 20)
-                    .offset(x: -11, y: -6)
-                Circle()
-                    .fill(Color(hex: 0xD9A16A))
-                    .frame(width: 9, height: 9)
-                    .offset(x: -14, y: -14)
-                Circle()
-                    .fill(Color(hex: 0x3A2A18))
-                    .frame(width: 3, height: 3)
-                    .offset(x: -15, y: -6)
+                    .fill(Color(hex: 0xD19A60))
+                    .frame(width: 12, height: 9)
+                    .offset(x: 22, y: 4)
+                // 身体
                 Ellipse()
-                    .fill(Color(hex: 0xD9A16A))
+                    .fill(
+                        RadialGradient(colors: [Color(hex: 0xFFE0B8), Color(hex: 0xEFC08A),
+                                                Color(hex: 0xC68F52)],
+                                       center: UnitPoint(x: 0.32, y: 0.25),
+                                       startRadius: 2, endRadius: 26)
+                    )
+                    .frame(width: 44, height: 28)
+                    .offset(x: 2, y: 4)
+                    .shadow(color: Color.black.opacity(0.10), radius: 2, x: 0, y: 2)
+                // 头
+                Circle()
+                    .fill(
+                        RadialGradient(colors: [Color(hex: 0xFFF0D8), Color(hex: 0xF5CB99),
+                                                Color(hex: 0xD3A067)],
+                                       center: UnitPoint(x: 0.3, y: 0.22),
+                                       startRadius: 1, endRadius: 16)
+                    )
+                    .frame(width: 26, height: 24)
+                    .offset(x: -16, y: -6)
+                // 耳朵
+                Circle()
+                    .fill(Color(hex: 0xD19A60))
+                    .frame(width: 10, height: 10)
+                    .offset(x: -23, y: -16)
+                Circle()
+                    .fill(Color(hex: 0xF0BFA0).opacity(0.85))
+                    .frame(width: 5, height: 5)
+                    .offset(x: -23, y: -16)
+                // 眼睛
+                Circle()
+                    .fill(Color(hex: 0x2A1F13))
+                    .frame(width: 4.4, height: 4.4)
+                    .offset(x: -19, y: -4)
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 1.8, height: 1.8)
+                    .offset(x: -18, y: -5)
+                // 腮红
+                Ellipse()
+                    .fill(Color(hex: 0xF2A88F).opacity(0.45))
                     .frame(width: 8, height: 6)
-                    .offset(x: 17, y: 6)
+                    .offset(x: -26, y: 3)
             }
-            .offset(y: 14 + bob)
-            .opacity(busy ? 1 : 0.6)
-
-            // 地板
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color(hex: 0xDDE4EE))
-                .frame(width: 96, height: 4)
-                .offset(y: 42)
+            .offset(y: 16 + bob)
         }
-        .frame(width: 132, height: 92)
+        .frame(width: 132, height: 96)
     }
 }
 
@@ -302,95 +494,182 @@ private struct GearScene: View {
     var t: TimeInterval
     var busy: Bool
 
-    private let dark = Color(hex: 0x0D9C81)
-    private let mid = Color(hex: 0x2BC0A0)
-    private let light = Color(hex: 0x7FD9C4)
-
-    private var beltPosition: CGFloat {
+    private var beltProgress: CGFloat {
         guard busy else { return 0 }
         return CGFloat(t.truncatingRemainder(dividingBy: 3.2) / 3.2)
     }
 
     var body: some View {
         ZStack {
-            GearView(teeth: 8, color: dark)
-                .frame(width: 44, height: 44)
+            Ellipse()
+                .fill(Color.black.opacity(0.10))
+                .frame(width: 130, height: 11)
+                .blur(radius: 4)
+                .offset(y: 40)
+
+            // 大齿轮
+            GearView(teeth: 8, innerRatio: 0.34)
+                .frame(width: 52, height: 52)
                 .rotationEffect(.degrees(busy ? t * 150 : 0))
-                .offset(x: -32, y: -24)
+                .offset(x: -30, y: -22)
 
-            GearView(teeth: 8, color: mid)
-                .frame(width: 32, height: 32)
+            // 中齿轮
+            GearView(teeth: 8, innerRatio: 0.32)
+                .frame(width: 38, height: 38)
                 .rotationEffect(.degrees(busy ? -t * 212 : 0))
-                .offset(x: 4, y: -4)
+                .offset(x: 12, y: 6)
 
-            GearView(teeth: 8, color: light)
-                .frame(width: 26, height: 26)
+            // 小齿轮
+            GearView(teeth: 8, innerRatio: 0.30)
+                .frame(width: 30, height: 30)
                 .rotationEffect(.degrees(busy ? t * 300 : 0))
-                .offset(x: 40, y: -30)
+                .offset(x: 44, y: -32)
 
             // 传送带
-            Capsule()
-                .fill(Color(hex: 0xC6D0DD))
-                .frame(width: 112, height: 4)
-                .offset(y: 31)
-            Circle().stroke(Color(hex: 0xC6D0DD), lineWidth: 2)
-                .frame(width: 8, height: 8)
-                .background(Circle().fill(Color.white))
-                .offset(x: -56, y: 31)
-            Circle().stroke(Color(hex: 0xC6D0DD), lineWidth: 2)
-                .frame(width: 8, height: 8)
-                .background(Circle().fill(Color.white))
-                .offset(x: 56, y: 31)
+            ZStack {
+                Capsule()
+                    .fill(
+                        LinearGradient(colors: [Color(hex: 0xDEE7F2), Color(hex: 0xB4C1D2),
+                                                Color(hex: 0x8794A6)],
+                                       startPoint: .top, endPoint: .bottom)
+                    )
+                    .frame(width: 124, height: 7)
+                Capsule()
+                    .fill(Color.white.opacity(0.4))
+                    .frame(width: 118, height: 1.8)
+                    .offset(y: -2)
+                HStack {
+                    RollerView()
+                    Spacer()
+                    RollerView()
+                }
+                .frame(width: 132)
+            }
+            .offset(y: 28)
 
             // 箱子
             if busy {
                 ForEach(0..<3, id: \.self) { index in
-                    let p = (beltPosition + Double(index) / 3.0).truncatingRemainder(dividingBy: 1)
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(furColor)
-                        .frame(width: 11, height: 9)
-                        .offset(x: -52 + 104 * CGFloat(p), y: 21)
+                    let p = (beltProgress + Double(index) / 3.0).truncatingRemainder(dividingBy: 1)
+                    IsoBox()
+                        .frame(width: 18, height: 17)
+                        .offset(x: -50 + 100 * CGFloat(p), y: 12)
                         .opacity(p < 0.08 ? p / 0.08 : (p > 0.92 ? (1 - p) / 0.08 : 1))
                 }
             } else {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(furColor)
-                    .frame(width: 11, height: 9)
-                    .offset(x: -40, y: 21)
-                    .opacity(0.35)
+                IsoBox()
+                    .frame(width: 18, height: 17)
+                    .offset(x: -34, y: 12)
             }
         }
-        .frame(width: 132, height: 92)
+        .frame(width: 132, height: 96)
     }
-
-    private var furColor: Color { Color(hex: 0xE8B77A) }
 }
 
+private struct RollerView: View {
+    var body: some View {
+        Circle()
+            .fill(
+                RadialGradient(colors: [Color(hex: 0xF4F8FD), Color(hex: 0xB9C5D4),
+                                        Color(hex: 0x788596)],
+                               center: UnitPoint(x: 0.35, y: 0.3),
+                               startRadius: 1, endRadius: 8)
+            )
+            .frame(width: 14, height: 14)
+    }
+}
+
+/// 立体小箱子：顶面 + 左面 + 右面
+private struct IsoBox: View {
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            ZStack {
+                Path { p in
+                    p.move(to: CGPoint(x: w * 0.5, y: 0))
+                    p.addLine(to: CGPoint(x: w, y: h * 0.28))
+                    p.addLine(to: CGPoint(x: w * 0.5, y: h * 0.56))
+                    p.addLine(to: CGPoint(x: 0, y: h * 0.28))
+                    p.closeSubpath()
+                }
+                .fill(Color(hex: 0xF8D09A))
+                Path { p in
+                    p.move(to: CGPoint(x: 0, y: h * 0.28))
+                    p.addLine(to: CGPoint(x: w * 0.5, y: h * 0.56))
+                    p.addLine(to: CGPoint(x: w * 0.5, y: h))
+                    p.addLine(to: CGPoint(x: 0, y: h * 0.72))
+                    p.closeSubpath()
+                }
+                .fill(Color(hex: 0xD9A25E))
+                Path { p in
+                    p.move(to: CGPoint(x: w * 0.5, y: h * 0.56))
+                    p.addLine(to: CGPoint(x: w, y: h * 0.28))
+                    p.addLine(to: CGPoint(x: w, y: h * 0.72))
+                    p.addLine(to: CGPoint(x: w * 0.5, y: h))
+                    p.closeSubpath()
+                }
+                .fill(Color(hex: 0xBE8848))
+            }
+        }
+    }
+}
+
+/// 带齿的齿轮，用径向渐变做金属质感
 private struct GearView: View {
     var teeth: Int
-    var color: Color
+    var innerRatio: CGFloat = 0.32
 
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let toothLength = side * 0.20
+            let toothWidth = side * 0.16
+
             ZStack {
                 ForEach(0..<teeth, id: \.self) { index in
-                    RoundedRectangle(cornerRadius: 1.2)
-                        .fill(color)
-                        .frame(width: side * 0.16, height: toothLength)
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(
+                            RadialGradient(colors: [Color(hex: 0x7FF0D6), Color(hex: 0x1FBB9B),
+                                                    Color(hex: 0x075E4C)],
+                                           center: UnitPoint(x: 0.34, y: 0.28),
+                                           startRadius: 1, endRadius: side * 0.85)
+                        )
+                        .frame(width: toothWidth, height: toothLength)
                         .offset(y: -(side / 2 - toothLength / 2))
                         .rotationEffect(.degrees(Double(index) / Double(teeth) * 360))
                 }
+
                 Circle()
-                    .fill(color)
+                    .fill(
+                        RadialGradient(colors: [Color(hex: 0x7FF0D6), Color(hex: 0x1FBB9B),
+                                                Color(hex: 0x075E4C)],
+                                       center: UnitPoint(x: 0.34, y: 0.28),
+                                       startRadius: 2, endRadius: side * 0.62)
+                    )
                     .frame(width: side * 0.82, height: side * 0.82)
+                    .overlay(
+                        Circle()
+                            .stroke(Color.white.opacity(0.22), lineWidth: 1.2)
+                            .padding(1)
+                    )
+
                 Circle()
-                    .fill(Color.white.opacity(0.55))
-                    .frame(width: side * 0.22, height: side * 0.22)
+                    .fill(Color(hex: 0x05453A))
+                    .frame(width: side * innerRatio, height: side * innerRatio)
+                    .overlay(
+                        Circle().stroke(Color.black.opacity(0.25), lineWidth: 1.8)
+                    )
+
+                Circle()
+                    .fill(Color.white.opacity(0.18))
+                    .frame(width: side * 0.13, height: side * 0.13)
+                    .offset(x: -side * 0.16, y: -side * 0.18)
+                    .blur(radius: 1.4)
             }
             .frame(width: side, height: side)
             .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            .shadow(color: Color(hex: 0x075E4C).opacity(0.28), radius: 2, x: 0, y: 2)
         }
     }
 }
@@ -407,12 +686,21 @@ struct WorkbenchCard: View {
     private var busy: Bool { active != nil }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            WorkbenchAnimation(theme: theme,
-                               busy: busy,
-                               progress: progress.percent,
-                               scale: 0.92)
-                .frame(width: 124, height: 88)
+        HStack(alignment: .center, spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        RadialGradient(colors: [Color.white.opacity(0.9),
+                                                Theme.card2.opacity(0.75)],
+                                       center: .init(x: 0.5, y: 0.3),
+                                       startRadius: 4, endRadius: 78)
+                    )
+                WorkbenchAnimation(theme: theme,
+                                   busy: busy,
+                                   progress: progress.percent,
+                                   scale: 0.78)
+            }
+            .frame(width: 118, height: 94)
 
             VStack(alignment: .leading, spacing: 4) {
                 if let item = active {
@@ -428,7 +716,7 @@ struct WorkbenchCard: View {
 
                     HStack(spacing: 5) {
                         Text("\(Int((progress.percent * 100).rounded()))%")
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundColor(Theme.text)
                         Text("· 已用 \(durationText(progress.elapsed))")
                             .font(.system(size: 10))
@@ -463,7 +751,7 @@ struct WorkbenchCard: View {
         .card(padding: 12)
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Theme.accent.opacity(busy ? 0.25 : 0), lineWidth: 1)
+                .stroke(Theme.accent.opacity(busy ? 0.22 : 0), lineWidth: 1)
         )
     }
 
