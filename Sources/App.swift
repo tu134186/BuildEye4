@@ -29,20 +29,20 @@ struct RootView: View {
     @AppStorage("be4_appearance") private var appearance = "light"
 
     var body: some View {
-        TabView(selection: $store.tab) {
-            OverviewView()
-                .tabItem { Label("总览", systemImage: "square.grid.2x2.fill") }
-                .tag(0)
+        VStack(spacing: 0) {
+            ZStack {
+                if store.tab == 1 {
+                    StatsView()
+                } else if store.tab == 2 {
+                    SettingsView()
+                } else {
+                    OverviewView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            StatsView()
-                .tabItem { Label("统计", systemImage: "chart.bar.fill") }
-                .tag(1)
-
-            SettingsView()
-                .tabItem { Label("设置", systemImage: "slider.horizontal.3") }
-                .tag(2)
+            BottomBar(selection: $store.tab)
         }
-        .accentColor(Theme.accent)
         .preferredColorScheme(Appearance(rawValue: appearance)?.scheme)
         .onChange(of: phase) { value in
             if value == .active {
@@ -60,5 +60,48 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .sound])
+    }
+}
+
+
+struct BottomBar: View {
+    @Binding var selection: Int
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item(0, "square.grid.2x2.fill", "总览")
+            item(1, "chart.bar.fill", "统计")
+            item(2, "slider.horizontal.3", "设置")
+        }
+        .padding(.top, 7)
+        .padding(.bottom, 4)
+        .background(
+            Theme.card
+                .ignoresSafeArea(edges: .bottom)
+                .overlay(
+                    Rectangle()
+                        .fill(Theme.stroke)
+                        .frame(height: 1),
+                    alignment: .top
+                )
+        )
+    }
+
+    private func item(_ index: Int, _ icon: String, _ title: String) -> some View {
+        Button {
+            selection = index
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .foregroundColor(selection == index ? Theme.accent : Theme.dim)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
     }
 }

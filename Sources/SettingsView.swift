@@ -35,7 +35,7 @@ struct SettingsView: View {
                         aboutCard
                     }
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 96)
+                    .padding(.bottom, 20)
                 }
             }
         }
@@ -274,7 +274,7 @@ struct SettingsView: View {
                 Text("构建眼")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(Theme.text)
-                Text("4.0.4")
+                Text("4.0.5")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.dim)
                 Spacer()
