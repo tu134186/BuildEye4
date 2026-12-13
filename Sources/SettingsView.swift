@@ -80,8 +80,8 @@ struct SettingsView: View {
                             workbench = theme.rawValue
                         } label: {
                             VStack(spacing: 5) {
-                                WorkbenchAnimation(theme: theme, busy: true, progress: 0.62, scale: 0.52)
-                                    .frame(width: 86, height: 62)
+                                WorkbenchAnimation(theme: theme, busy: true, progress: 0.62, scale: 0.60)
+                                    .frame(width: 90, height: 66)
                                     .background(Theme.card2)
                                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 Text(theme.title)
@@ -320,7 +320,7 @@ struct SettingsView: View {
                 Text("构建眼")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(Theme.text)
-                Text("4.1.1")
+                Text("4.2.0")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.dim)
                 Spacer()

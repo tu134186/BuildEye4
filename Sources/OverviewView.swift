@@ -105,11 +105,22 @@ struct OverviewView: View {
                       active: heroItem,
                       progress: heroItem.flatMap { store.progress[$0.id] } ?? RunProgress(),
                       repoCount: watched.count,
+                      successRate: weekSuccessRate,
                       lastRefresh: store.lastRefresh)
     }
 
     private var heroItem: RunItem? {
         store.active.first
+    }
+
+    private var weekSuccessRate: Int {
+        let week = store.items.filter {
+            $0.run.status == "completed"
+                && ($0.run.createdAt ?? .distantPast) > Date().addingTimeInterval(-7 * 86400)
+        }
+        guard !week.isEmpty else { return 0 }
+        let ok = week.filter { $0.run.conclusion == "success" }.count
+        return Int(Double(ok) / Double(week.count) * 100)
     }
 
     // MARK: 提示卡
