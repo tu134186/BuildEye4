@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OverviewView: View {
     @EnvironmentObject var store: Store
+    @AppStorage("be4_workbench") private var workbenchRaw = "printer"
     @State private var selected: RunItem?
 
     var body: some View {
@@ -15,6 +16,9 @@ struct OverviewView: View {
                     .background(Theme.bg)
                 ScrollView {
                 VStack(spacing: 12) {
+                    if store.hasToken {
+                        workbenchCard
+                    }
                     if !store.hasToken {
                         tokenCard
                     }
@@ -26,7 +30,6 @@ struct OverviewView: View {
                     } else {
                         activeSection
                         if !queuedItems.isEmpty { queuedSection }
-                        if store.active.isEmpty { idleCard }
                         recentSection
                     }
                 }
@@ -95,6 +98,20 @@ struct OverviewView: View {
         store.repos.filter { !$0.hidden && $0.hasWorkflow }
     }
 
+    // MARK: 工作台
+
+    private var workbenchCard: some View {
+        WorkbenchCard(theme: WorkbenchTheme.from(workbenchRaw),
+                      active: heroItem,
+                      progress: heroItem.flatMap { store.progress[$0.id] } ?? RunProgress(),
+                      repoCount: watched.count,
+                      lastRefresh: store.lastRefresh)
+    }
+
+    private var heroItem: RunItem? {
+        store.active.first
+    }
+
     // MARK: 提示卡
 
     private var tokenCard: some View {
@@ -144,39 +161,10 @@ struct OverviewView: View {
                     : "去设置填 Token，之后新建的仓库会自动同步")
     }
 
-    /// 没有构建在跑时也告诉用户一声，别让屏幕空着
-    private var idleCard: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "moon.zzz.fill")
-                .font(.system(size: 15))
-                .foregroundColor(Theme.dim)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("现在没有构建在跑")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundColor(Theme.text)
-                Text(idleSubtitle)
-                    .font(.system(size: 10.5))
-                    .foregroundColor(Theme.dim)
-            }
-            Spacer()
-            if store.loading {
-                ProgressView().scaleEffect(0.7)
-            }
-        }
-        .card(padding: 14)
-    }
-
-    private var idleSubtitle: String {
-        if let last = store.lastRefresh {
-            return "有构建时 6 秒检查 · 平时 60 秒 · \(agoText(last))刷新"
-        }
-        return "有构建时 6 秒检查 · 平时 60 秒"
-    }
-
     // MARK: 正在跑
 
     private var runningItems: [RunItem] {
-        store.active.filter { !$0.run.isQueued }
+        store.active.filter { !$0.run.isQueued && $0.id != heroItem?.id }
     }
 
     private var activeSection: some View {
@@ -194,7 +182,7 @@ struct OverviewView: View {
     }
 
     private var queuedItems: [RunItem] {
-        store.active.filter { $0.run.isQueued }
+        store.active.filter { $0.run.isQueued && $0.id != heroItem?.id }
     }
 
     private var queuedSection: some View {

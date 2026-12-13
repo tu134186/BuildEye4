@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #EEF1F7;
+    font-family: -apple-system, "PingFang SC", sans-serif;
+    padding: 26px 30px 34px;
+    width: 940px;
+  }
+  h1 { font-size: 17px; color: #111823; margin-bottom: 4px; letter-spacing: -.3px; }
+  .sub { font-size: 11.5px; color: #8A94A4; margin-bottom: 20px; }
+
+  .card {
+    background: #fff; border: 1px solid #E6EBF3; border-radius: 20px;
+    box-shadow: 0 6px 18px rgba(24,40,70,.05);
+    padding: 14px 18px; margin-bottom: 13px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .num {
+    width: 26px; height: 26px; border-radius: 9px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; color: #0D9C81; background: #E6F6F2;
+  }
+  .stages { display: flex; gap: 10px; flex: none; }
+  .stage {
+    width: 178px; height: 108px; border-radius: 14px; position: relative;
+    background: linear-gradient(180deg, #F8FAFD 0%, #EDF2F8 100%);
+    border: 1px solid #E8EDF5; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stage .tag {
+    position: absolute; top: 6px; left: 8px; font-size: 8.5px;
+    font-weight: 700; letter-spacing: .3px; color: #8A94A4;
+  }
+  .stage.busy .tag { color: #0D9C81; }
+  .info { flex: 1; min-width: 0; }
+  .info h2 { font-size: 14px; color: #111823; margin-bottom: 5px; }
+  .info p { font-size: 11px; color: #596474; line-height: 1.6; }
+  .info .why { font-size: 10.5px; color: #8A94A4; margin-top: 4px; line-height: 1.55; }
+  .badge {
+    display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 7px;
+    border-radius: 6px; margin-left: 6px; vertical-align: middle;
+  }
+  .b-rec { background: #0D9C81; color: #fff; }
+  .b-soft { background: #EDF1F7; color: #596474; }
+
+  /* ============ 1. 3D 打印机 ============ */
+  .printer { width: 132px; height: 92px; position: relative; }
+  .printer .bar { position: absolute; top: 0; left: 0; right: 0; height: 7px;
+    background: linear-gradient(180deg,#3B4657,#2A3341); border-radius: 4px; }
+  .printer .pillar { position: absolute; top: 3px; bottom: 0; width: 7px;
+    background: linear-gradient(180deg,#3B4657,#2A3341); border-radius: 3px; }
+  .printer .pillar.l { left: 0; } .printer .pillar.r { right: 0; }
+  .printer .head {
+    position: absolute; top: 10px; left: 60px; width: 18px; height: 12px;
+    background: #0D9C81; border-radius: 3px; z-index: 3;
+    box-shadow: 0 0 0 2px rgba(13,156,129,.16);
+  }
+  .printer .head::after {
+    content: ""; position: absolute; bottom: -5px; left: 7px;
+    width: 4px; height: 5px; background: #0A7C67; border-radius: 0 0 2px 2px;
+  }
+  .printer .bed { position: absolute; bottom: 0; left: 10px; right: 10px; height: 6px;
+    background: #C3CCDA; border-radius: 3px; }
+  .printer .stack { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+    width: 52px; display: flex; flex-direction: column-reverse; gap: 2px; }
+  .printer .layer { height: 5px; background: #2BC0A0; border-radius: 1.5px; opacity: 0; }
+  .busy .printer .head { animation: sweep 1.5s ease-in-out infinite alternate; }
+  .busy .printer .layer { animation: printLayer 7.5s linear infinite; }
+  .busy .printer .layer:nth-child(1) { animation-delay: 0s; }
+  .busy .printer .layer:nth-child(2) { animation-delay: .5s; }
+  .busy .printer .layer:nth-child(3) { animation-delay: 1.0s; }
+  .busy .printer .layer:nth-child(4) { animation-delay: 1.5s; }
+  .busy .printer .layer:nth-child(5) { animation-delay: 2.0s; }
+  .busy .printer .layer:nth-child(6) { animation-delay: 2.5s; }
+  @keyframes sweep { from { transform: translateX(-22px); } to { transform: translateX(22px); } }
+  @keyframes printLayer {
+    0% { opacity: 0; transform: scaleX(.3); }
+    4% { opacity: 1; transform: scaleX(1); }
+    88% { opacity: 1; transform: scaleX(1); }
+    94%, 100% { opacity: 0; transform: scaleX(1); }
+  }
+  .idle .printer .head { transform: translateX(0); opacity: .45; }
+  .idle .printer .layer { opacity: .18; }
+  .idle .printer .layer:nth-child(1), .idle .printer .layer:nth-child(2) { opacity: .3; }
+
+  /* ============ 2. 打铁机器人 ============ */
+  .forge { width: 132px; height: 92px; position: relative; }
+  .forge .anvil { position: absolute; bottom: 6px; left: 46px; width: 44px; height: 16px;
+    background: linear-gradient(180deg,#5A6678,#3E4857); border-radius: 2px;
+    clip-path: polygon(6% 0, 94% 0, 84% 62%, 96% 62%, 96% 100%, 4% 100%, 4% 62%, 16% 62%); }
+  .forge .base { position: absolute; bottom: 0; left: 54px; width: 28px; height: 7px;
+    background: #C3CCDA; border-radius: 2px; }
+  .forge .arm { position: absolute; top: 8px; right: 30px; width: 9px; height: 44px;
+    background: linear-gradient(180deg,#0D9C81,#0A7C67); border-radius: 5px;
+    transform-origin: top center; transform: rotate(22deg); }
+  .forge .hammer { position: absolute; bottom: -3px; left: -9px; width: 26px; height: 11px;
+    background: #2A3341; border-radius: 3px; }
+  .busy .forge .arm { animation: strike .62s cubic-bezier(.6,0,.4,1) infinite; }
+  @keyframes strike {
+    0%, 100% { transform: rotate(22deg); }
+    38% { transform: rotate(-18deg); }
+    52% { transform: rotate(-18deg); }
+    70% { transform: rotate(24deg); }
+  }
+  .spark { position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    background: #FFB020; opacity: 0; left: 68px; top: 62px; }
+  .busy .spark { animation: sparkOut .62s ease-out infinite; }
+  .busy .spark:nth-child(6) { animation-delay: .01s; --dx: -14px; --dy: -20px; }
+  .busy .spark:nth-child(7) { animation-delay: .03s; --dx: 12px; --dy: -24px; }
+  .busy .spark:nth-child(8) { animation-delay: .0s; --dx: -6px; --dy: -28px; }
+  .busy .spark:nth-child(9) { animation-delay: .05s; --dx: 20px; --dy: -12px; }
+  @keyframes sparkOut {
+    0% { opacity: 1; transform: translate(0,0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.4); }
+  }
+  .idle .forge .arm { transform: rotate(58deg); opacity: .55; }
+
+  /* ============ 3. 仓鼠跑轮 ============ */
+  .hamster { width: 132px; height: 92px; position: relative; }
+  .wheel { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px;
+    margin: -42px 0 0 -42px; border: 5px solid #C6D0DD; border-radius: 50%;
+    background: rgba(255,255,255,.5); }
+  .spokes { position: absolute; inset: 0; }
+  .spokes i { position: absolute; left: 50%; top: 50%; width: 2px; height: 74px;
+    margin: -37px 0 0 -1px; background: #D5DDE8; }
+  .spokes i:nth-child(1) { transform: rotate(0deg); }
+  .spokes i:nth-child(2) { transform: rotate(45deg); }
+  .spokes i:nth-child(3) { transform: rotate(90deg); }
+  .spokes i:nth-child(4) { transform: rotate(135deg); }
+  .busy .wheel { animation: spin 1.1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ham { position: absolute; left: 50%; bottom: 11px; transform: translateX(-50%);
+    width: 40px; height: 30px; z-index: 2; }
+  .ham .body { position: absolute; bottom: 0; left: 2px; width: 36px; height: 24px;
+    background: #E8B77A; border-radius: 50% 50% 44% 44%; }
+  .ham .head { position: absolute; bottom: 9px; left: 0px; width: 22px; height: 20px;
+    background: #EFC48F; border-radius: 50%; }
+  .ham .ear { position: absolute; bottom: 23px; left: 3px; width: 9px; height: 9px;
+    background: #D9A16A; border-radius: 50%; }
+  .ham .eye { position: absolute; bottom: 16px; left: 5px; width: 3px; height: 3px;
+    background: #3A2A18; border-radius: 50%; }
+  .ham .tail { position: absolute; bottom: 4px; right: -3px; width: 8px; height: 6px;
+    background: #D9A16A; border-radius: 50%; }
+  .busy .ham { animation: bob .42s ease-in-out infinite alternate; }
+  @keyframes bob { from { transform: translateX(-50%) translateY(0); }
+                   to { transform: translateX(-50%) translateY(-3px); } }
+  .idle .wheel { animation: none; }
+  .idle .ham { opacity: .55; }
+
+  /* ============ 4. 齿轮流水线 ============ */
+  .factory { width: 138px; height: 92px; position: relative; }
+  .gear { position: absolute; border-radius: 50%; background: #0D9C81; }
+  .gear i { position: absolute; inset: 0; }
+  .gear i::before {
+    content: ""; position: absolute; left: 50%; top: -4px; width: 7px; height: 8px;
+    margin-left: -3.5px; background: #0D9C81; border-radius: 1.5px;
+    transform-origin: 3.5px 22px;
+  }
+  .gear i:nth-child(1)::before { transform: rotate(0deg) translateY(-3px); }
+  .gear i:nth-child(2)::before { transform: rotate(45deg) translateY(-3px); }
+  .gear i:nth-child(3)::before { transform: rotate(90deg) translateY(-3px); }
+  .gear i:nth-child(4)::before { transform: rotate(135deg) translateY(-3px); }
+  .gear i:nth-child(5)::before { transform: rotate(180deg) translateY(-3px); }
+  .gear i:nth-child(6)::before { transform: rotate(225deg) translateY(-3px); }
+  .gear i:nth-child(7)::before { transform: rotate(270deg) translateY(-3px); }
+  .gear i:nth-child(8)::before { transform: rotate(315deg) translateY(-3px); }
+  .g1 { width: 44px; height: 44px; left: 16px; top: 8px; }
+  .g2 { width: 32px; height: 32px; left: 58px; top: 30px; background: #2BC0A0; }
+  .g2 i::before { background: #2BC0A0; transform-origin: 3.5px 16px; }
+  .g3 { width: 26px; height: 26px; left: 92px; top: 6px; background: #7FD9C4; }
+  .g3 i::before { background: #7FD9C4; transform-origin: 3.5px 13px; }
+  .busy .g1 { animation: spin 2.4s linear infinite; }
+  .busy .g2 { animation: spinR 1.7s linear infinite; }
+  .busy .g3 { animation: spin 1.2s linear infinite; }
+  @keyframes spinR { to { transform: rotate(-360deg); } }
+  .belt { position: absolute; bottom: 13px; left: 8px; right: 8px; height: 4px;
+    background: #C6D0DD; border-radius: 2px; }
+  .belt::before, .belt::after {
+    content: ""; position: absolute; top: -4px; width: 8px; height: 8px;
+    border: 2px solid #C6D0DD; border-radius: 50%; background: #fff;
+  }
+  .belt::before { left: -2px; } .belt::after { right: -2px; }
+  .box { position: absolute; bottom: 17px; width: 11px; height: 9px;
+    background: #E8B77A; border-radius: 2px; }
+  .busy .box { animation: beltMove 3.2s linear infinite; }
+  .busy .box:nth-child(2) { animation-delay: -1.05s; }
+  .busy .box:nth-child(3) { animation-delay: -2.1s; }
+  @keyframes beltMove {
+    0% { left: 12px; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { left: 116px; opacity: 0; }
+  }
+  .idle .gear { opacity: .45; }
+  .idle .box { opacity: .35; }
+</style>
+</head>
+<body>
+
+<h1>构建工作台 · 动画方案</h1>
+<div class="sub">左边是有构建在跑（忙）的样子，右边是没有构建（闲着）的样子 —— 点击放大看动画</div>
+
+<!-- 1 -->
+<div class="card">
+  <div class="num">1</div>
+  <div class="stages">
+    <div class="stage busy">
+      <span class="tag">有构建</span>
+      <div class="printer">
+        <div class="bar"></div><div class="pillar l"></div><div class="pillar r"></div>
+        <div class="head"></div>
+        <div class="stack">
+          <div class="layer"></div><div class="layer"></div><div class="layer"></div>
+          <div class="layer"></div><div class="layer"></div><div class="layer"></div>
+        </div>
+        <div class="bed"></div>
+      </div>
+    </div>
+    <div class="stage idle">
+      <span class="tag">空闲</span>
+      <div class="printer">
+        <div class="bar"></div><div class="pillar l"></div><div class="pillar r"></div>
+        <div class="head"></div>
+        <div class="stack">
+          <div class="layer"></div><div class="layer"></div><div class="layer"></div>
+          <div class="layer"></div><div class="layer"></div><div class="layer"></div>
+        </div>
+        <div class="bed"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>3D 打印机<span class="badge b-rec">推荐</span></h2>
+    <p>打印头左右来回扫，模型一层层长高 → 循环重来。</p>
+    <div class="why">「构建」两个字最直观的具象化；青绿色和你 App 主色一致；用 SwiftUI 画只要 4 个形状，省电、不占包体。</div>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="card">
+  <div class="num">2</div>
+  <div class="stages">
+    <div class="stage busy">
+      <span class="tag">有构建</span>
+      <div class="forge">
+        <div class="arm"><div class="hammer"></div></div>
+        <div class="anvil"></div><div class="base"></div>
+        <div class="spark"></div><div class="spark"></div><div class="spark"></div><div class="spark"></div>
+      </div>
+    </div>
+    <div class="stage idle">
+      <span class="tag">空闲</span>
+      <div class="forge">
+        <div class="arm"><div class="hammer"></div></div>
+        <div class="anvil"></div><div class="base"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>打铁铺 · 小机器人</h2>
+    <p>机械臂一上一下敲铁砧，火花四溅；停下来就垂着锤子歇着。</p>
+    <div class="why">最有「很忙、在干活」的感觉，火花很出彩。缺点是动画元素多，SwiftUI 里要手写粒子，稍微费电。</div>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="card">
+  <div class="num">3</div>
+  <div class="stages">
+    <div class="stage busy">
+      <span class="tag">有构建</span>
+      <div class="hamster">
+        <div class="wheel"><div class="spokes"><i></i><i></i><i></i><i></i></div></div>
+        <div class="ham">
+          <div class="body"></div><div class="tail"></div><div class="head"></div>
+          <div class="ear"></div><div class="eye"></div>
+        </div>
+      </div>
+    </div>
+    <div class="stage idle">
+      <span class="tag">空闲</span>
+      <div class="hamster">
+        <div class="wheel"><div class="spokes"><i></i><i></i><i></i><i></i></div></div>
+        <div class="ham">
+          <div class="body"></div><div class="tail"></div><div class="head"></div>
+          <div class="ear"></div><div class="eye"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>仓鼠跑轮</h2>
+    <p>仓鼠在轮子里拼命跑，轮子呼呼转；没构建就趴着不动。</p>
+    <div class="why">最可爱、最有梗，适合你平时玩。缺点是偏「宠物」不偏「构建」，别人看到可能不知道在干嘛。</div>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="card">
+  <div class="num">4</div>
+  <div class="stages">
+    <div class="stage busy">
+      <span class="tag">有构建</span>
+      <div class="factory">
+        <div class="gear g1"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="gear g2"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="gear g3"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="belt"></div>
+        <div class="box" style="left:12px"></div>
+        <div class="box" style="left:12px"></div>
+        <div class="box" style="left:12px"></div>
+      </div>
+    </div>
+    <div class="stage idle">
+      <span class="tag">空闲</span>
+      <div class="factory">
+        <div class="gear g1"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="gear g2"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="gear g3"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="belt"></div>
+        <div class="box" style="left:12px"></div>
+        <div class="box" style="left:12px"></div>
+        <div class="box" style="left:12px"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>齿轮工厂流水线</h2>
+    <p>三个齿轮咬合着转，传送带把成品一个个送出来。</p>
+    <div class="why">最「流水线/CI」的感觉，严肃专业。缺点是不如 1、2 灵动，齿轮转久了有点单调。</div>
+  </div>
+</div>
+
+</body>
+</html>

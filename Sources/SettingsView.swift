@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var barkURL = UserDefaults.standard.string(forKey: "be4_bark_url") ?? ""
     @State private var threshold = UserDefaults.standard.object(forKey: "be4_threshold") as? Double ?? 1.8
     @AppStorage("be4_appearance") private var appearance = "light"
+    @AppStorage("be4_workbench") private var workbench = "printer"
 
     var body: some View {
         ZStack {
@@ -27,6 +28,7 @@ struct SettingsView: View {
                     .background(Theme.bg)
                 ScrollView {
                     VStack(spacing: 12) {
+                        workbenchCard
                         accountCard
                         syncCard
                         alertCard
@@ -57,6 +59,50 @@ struct SettingsView: View {
             Spacer()
         }
         .padding(.bottom, 2)
+    }
+
+    // MARK: 工作台主题
+
+    private var workbenchCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("工作台主题")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(Theme.sub)
+
+            Text("总览页最上面那个小动画，选一个你喜欢的")
+                .font(.system(size: 10))
+                .foregroundColor(Theme.dim)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(WorkbenchTheme.allCases) { theme in
+                        Button {
+                            workbench = theme.rawValue
+                        } label: {
+                            VStack(spacing: 5) {
+                                WorkbenchAnimation(theme: theme, busy: true, progress: 0.62, scale: 0.58)
+                                    .frame(width: 84, height: 58)
+                                    .background(Theme.card2)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                Text(theme.title)
+                                    .font(.system(size: 10, weight: workbench == theme.rawValue ? .bold : .regular))
+                                    .foregroundColor(workbench == theme.rawValue ? Theme.accent : Theme.sub)
+                            }
+                            .padding(5)
+                            .background(Theme.card2.opacity(workbench == theme.rawValue ? 0.6 : 0))
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(workbench == theme.rawValue ? Theme.accent : Color.clear, lineWidth: 1.5)
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
+        .card(padding: 16)
     }
 
     // MARK: 账号
@@ -274,7 +320,7 @@ struct SettingsView: View {
                 Text("构建眼")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(Theme.text)
-                Text("4.0.6")
+                Text("4.1.0")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.dim)
                 Spacer()
