@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #E9EDF4; font-family: -apple-system, "PingFang SC", sans-serif; padding: 22px 26px 40px; width: 980px; }
+  h1 { font-size: 16px; color: #111823; margin-bottom: 3px; }
+  .sub { font-size: 11px; color: #7A8494; margin-bottom: 18px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .col { width: 452px; }
+  .tag { font-size: 10.5px; font-weight: 700; color: #0D9C81; margin-bottom: 6px; letter-spacing: .3px; }
+  .tag.dim { color: #8A94A4; }
+
+  .card { background: #fff; border-radius: 20px; border: 1px solid #E6EBF3; box-shadow: 0 6px 16px rgba(24,40,70,.05); padding: 13px; }
+  .top { display: flex; align-items: center; gap: 12px; }
+  .anim { width: 108px; height: 86px; border-radius: 15px; flex: none;
+    background: linear-gradient(160deg,#FBFDFF 0%, #EEF3FA 100%);
+    border: 1px solid #EDF2F8; position: relative; overflow: hidden; }
+  /* 简化打印机 */
+  .pbar { position: absolute; left: 14px; right: 14px; top: 12px; height: 9px; border-radius: 3px;
+    background: linear-gradient(180deg,#9CA8B8,#5E6A79 40%,#2C343F); }
+  .ppillar { position: absolute; top: 18px; bottom: 22px; width: 9px; border-radius: 3px;
+    background: linear-gradient(90deg,#333C48,#8B98A9 45%,#262D37); }
+  .ppillar.l { left: 16px; } .ppillar.r { right: 16px; }
+  .phead { position: absolute; left: 44px; top: 26px; width: 20px; height: 16px; border-radius: 4px;
+    background: linear-gradient(180deg,#7DF2DB,#17B898 45%,#07614F); }
+  .phead::after { content:""; position: absolute; left: 6px; top: 15px; width: 8px; height: 7px;
+    background: #075747; clip-path: polygon(0 0,100% 0,72% 100%,28% 100%); }
+  .pbed { position: absolute; left: 14px; right: 14px; bottom: 16px; height: 7px; border-radius: 2px;
+    background: linear-gradient(180deg,#D9E2EE,#AAB6C7); }
+  .players { position: absolute; left: 34px; right: 34px; bottom: 23px; }
+  .players i { display: block; height: 5px; border-radius: 1.5px; margin-top: 2px;
+    background: linear-gradient(180deg,#A6F8E6,#2CC3A2 50%,#0B7A65); }
+
+  .mid { flex: 1; min-width: 0; }
+  .mid h3 { font-size: 14px; font-weight: 700; color: #111823; }
+  .mid p { font-size: 11px; color: #8A94A4; margin-top: 3px; }
+  .mid .link { font-size: 10.5px; color: #0D9C81; margin-top: 8px; }
+
+  /* 右侧元素通用 */
+  .right { flex: none; width: 108px; align-self: stretch; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; border-left: 1px dashed #EDF1F7; padding-left: 10px; }
+
+  /* A 上次构建 */
+  .lastok { width: 30px; height: 30px; border-radius: 10px; background: #E6F6EC;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; color: #1E9654; font-weight: 800; }
+  .rt1 { font-size: 12px; font-weight: 700; color: #111823; margin-top: 5px; }
+  .rt2 { font-size: 9.5px; color: #8A94A4; margin-top: 2px; text-align: center; line-height: 1.4; }
+
+  /* B 柱状图 */
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 34px; }
+  .bars i { width: 8px; border-radius: 2px 2px 0 0; display: block; }
+  .bt { font-size: 9.5px; color: #8A94A4; margin-top: 5px; }
+
+  /* C 倒计时环 */
+  .ringwrap { position: relative; width: 62px; height: 62px; }
+  .ringwrap svg { transform: rotate(-90deg); }
+  .ringtxt { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; }
+  .ringtxt b { font-size: 15px; color: #111823; font-weight: 800; }
+  .ringtxt span { font-size: 7.5px; color: #A0A9B8; }
+
+  /* 底部统计 */
+  .stats { display: flex; margin-top: 11px; padding-top: 9px; border-top: 1px solid #F2F5FA; }
+  .st { flex: 1; text-align: center; border-left: 1px solid #F0F3F8; }
+  .st:first-child { border: 0; }
+  .st b { display: block; font-size: 13px; font-weight: 800; color: #111823; }
+  .st span { font-size: 8px; color: #A0A9B8; }
+
+  .bar { height: 6px; border-radius: 3px; background: #EDF1F7; margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 62%; background: linear-gradient(90deg,#0D9C81,#34C7A6); }
+
+  .note { font-size: 10.5px; color: #596474; line-height: 1.6; margin-top: 7px; }
+  .note em { color: #0D9C81; font-style: normal; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<h1>工作台右侧（红框那块）四种填法</h1>
+<div class="sub">四个都做成了真实比例，选一个我直接做进 App</div>
+
+<div class="row">
+
+  <!-- A -->
+  <div class="col">
+    <div class="tag">A · 上次构建小结（推荐）</div>
+    <div class="card">
+      <div class="top">
+        <div class="anim">
+          <div class="pbar"></div><div class="ppillar l"></div><div class="ppillar r"></div>
+          <div class="phead"></div>
+          <div class="players"><i></i><i></i></div>
+          <div class="pbed"></div>
+        </div>
+        <div class="mid">
+          <h3>现在没有构建在跑</h3>
+          <p>工作台在休息</p>
+          <div class="link">点一下看它干活</div>
+        </div>
+        <div class="right">
+          <div class="lastok">✓</div>
+          <div class="rt1">3 分 50 秒</div>
+          <div class="rt2">上次成功<br>21 分钟前</div>
+        </div>
+      </div>
+      <div class="bar"><i style="width:0"></i></div>
+      <div class="stats">
+        <div class="st"><b>34 个</b><span>仓库</span></div>
+        <div class="st"><b>79%</b><span>7 天成功率</span></div>
+        <div class="st"><b>0 个</b><span>正在跑</span></div>
+        <div class="st"><b>9 秒前</b><span>上次检查</span></div>
+      </div>
+    </div>
+    <div class="note">空着的时候最想知道的就是「<em>上次跑得怎么样</em>」。显示上次结果的耗时 + 多久以前，绿色勾 / 红色叉一眼看清。</div>
+  </div>
+
+  <!-- B -->
+  <div class="col">
+    <div class="tag">B · 7 天迷你柱状图</div>
+    <div class="card">
+      <div class="top">
+        <div class="anim">
+          <div class="pbar"></div><div class="ppillar l"></div><div class="ppillar r"></div>
+          <div class="phead"></div>
+          <div class="players"><i></i><i></i></div>
+          <div class="pbed"></div>
+        </div>
+        <div class="mid">
+          <h3>现在没有构建在跑</h3>
+          <p>工作台在休息</p>
+          <div class="link">点一下看它干活</div>
+        </div>
+        <div class="right">
+          <div class="bars">
+            <i style="height:12px;background:#3DDC84"></i>
+            <i style="height:22px;background:#3DDC84"></i>
+            <i style="height:8px;background:#FF5C6C"></i>
+            <i style="height:30px;background:#3DDC84"></i>
+            <i style="height:16px;background:#3DDC84"></i>
+            <i style="height:26px;background:#3DDC84"></i>
+            <i style="height:10px;background:#FF5C6C"></i>
+          </div>
+          <div class="bt">7 天 12 次</div>
+        </div>
+      </div>
+      <div class="bar"><i style="width:0"></i></div>
+      <div class="stats">
+        <div class="st"><b>34 个</b><span>仓库</span></div>
+        <div class="st"><b>79%</b><span>7 天成功率</span></div>
+        <div class="st"><b>0 个</b><span>正在跑</span></div>
+        <div class="st"><b>9 秒前</b><span>上次检查</span></div>
+      </div>
+    </div>
+    <div class="note">用一排小柱子展示最近 7 天每天跑了几次，绿色成功、红色失败。视觉最饱满，但<em>和下面的统计页有点重复</em>。</div>
+  </div>
+
+  <!-- C -->
+  <div class="col">
+    <div class="tag">C · 下次检查倒计时</div>
+    <div class="card">
+      <div class="top">
+        <div class="anim">
+          <div class="pbar"></div><div class="ppillar l"></div><div class="ppillar r"></div>
+          <div class="phead"></div>
+          <div class="players"><i></i><i></i></div>
+          <div class="pbed"></div>
+        </div>
+        <div class="mid">
+          <h3>现在没有构建在跑</h3>
+          <p>工作台在休息</p>
+          <div class="link">点一下看它干活</div>
+        </div>
+        <div class="right">
+          <div class="ringwrap">
+            <svg width="62" height="62">
+              <circle cx="31" cy="31" r="26" stroke="#EDF1F7" stroke-width="5" fill="none"/>
+              <circle cx="31" cy="31" r="26" stroke="#0D9C81" stroke-width="5" fill="none"
+                stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="54"/>
+            </svg>
+            <div class="ringtxt"><b>12</b><span>秒后</span></div>
+          </div>
+          <div class="bt">下次检查</div>
+        </div>
+      </div>
+      <div class="bar"><i style="width:0"></i></div>
+      <div class="stats">
+        <div class="st"><b>34 个</b><span>仓库</span></div>
+        <div class="st"><b>79%</b><span>7 天成功率</span></div>
+        <div class="st"><b>0 个</b><span>正在跑</span></div>
+        <div class="st"><b>9 秒前</b><span>上次检查</span></div>
+      </div>
+    </div>
+    <div class="note">一个小圆环倒数「还有几秒检查下一次」。<em>能看到它真的在活着</em>，但信息价值不高，纯陪衬。</div>
+  </div>
+
+  <!-- D -->
+  <div class="col">
+    <div class="tag dim">D · 什么都不放，文字铺满</div>
+    <div class="card">
+      <div class="top">
+        <div class="anim">
+          <div class="pbar"></div><div class="ppillar l"></div><div class="ppillar r"></div>
+          <div class="phead"></div>
+          <div class="players"><i></i><i></i></div>
+          <div class="pbed"></div>
+        </div>
+        <div class="mid" style="padding-left:6px">
+          <h3>现在没有构建在跑</h3>
+          <p>工作台在休息，34 个仓库都盯着呢</p>
+          <div class="link">点一下看它干活</div>
+        </div>
+      </div>
+      <div class="bar"><i style="width:0"></i></div>
+      <div class="stats">
+        <div class="st"><b>34 个</b><span>仓库</span></div>
+        <div class="st"><b>79%</b><span>7 天成功率</span></div>
+        <div class="st"><b>0 个</b><span>正在跑</span></div>
+        <div class="st"><b>9 秒前</b><span>上次检查</span></div>
+      </div>
+    </div>
+    <div class="note">最省事：不要右侧元素，让文字自动拉宽。<em>干净但有点空</em>，而且卡片会显得比有构建时矮一截。</div>
+  </div>
+
+</div>
+
+</body>
+</html>

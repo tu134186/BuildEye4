@@ -686,116 +686,47 @@ struct WorkbenchCard: View {
     var progress: RunProgress
     var repoCount: Int
     var successRate: Int
+    var lastRun: RunItem?
     var lastRefresh: Date?
 
     @State private var demo = false
-    @State private var breathing = false
 
     private var busy: Bool { active != nil || demo }
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(
-                            theme == .reactor
-                            ? Color(hex: 0x070C14)
-                            : Theme.card2.opacity(0.55)
-                        )
-                    WorkbenchAnimation(theme: theme,
-                                       busy: busy,
-                                       progress: demo ? 0.62 : progress.percent,
-                                       scale: 0.78)
-                    if !busy {
-                        Circle()
-                            .fill(Theme.accent.opacity(0.05))
-                            .frame(width: 70, height: 70)
-                            .scaleEffect(breathing ? 1.25 : 0.85)
-                            .animation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true),
-                                       value: breathing)
+        VStack(spacing: 9) {
+            GeometryReader { geo in
+                HStack(spacing: 11) {
+                    // 动画区 —— 约占 2/3
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(
+                                RadialGradient(
+                                    colors: [Color.white, Theme.card2.opacity(0.55)],
+                                    center: UnitPoint(x: 0.5, y: 0.32),
+                                    startRadius: 6, endRadius: 90
+                                )
+                            )
+                        WorkbenchAnimation(theme: theme,
+                                           busy: busy,
+                                           progress: demo ? 0.62 : progress.percent,
+                                           scale: min(1.05, (geo.size.width * 0.645) / 132))
                     }
-                }
-                .frame(width: 112, height: 90)
+                    .frame(width: geo.size.width * 0.645)
 
-                if let item = active {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 5) {
-                            Text(item.repo)
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundColor(Theme.text)
-                                .lineLimit(1)
-                            if let branch = item.run.headBranch, !branch.isEmpty {
-                                BranchChip(branch: branch)
-                            }
-                        }
-                        Text(stageText)
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundColor(item.run.isQueued ? Theme.orange : Theme.accent)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                        HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            Text("\(Int((progress.percent * 100).rounded()))")
-                                .font(.system(size: 28, weight: .bold, design: .rounded))
-                                .foregroundColor(Theme.text)
-                                .monospacedDigit()
-                            Text("%")
-                                .font(.system(size: 13, weight: .bold, design: .rounded))
-                                .foregroundColor(Theme.dim)
-                            Spacer(minLength: 0)
-                            if progress.stuck == .stuck {
-                                TagChip(text: "可能卡住", color: Theme.red)
-                            } else if progress.stuck == .slow {
-                                TagChip(text: "比平时慢", color: Theme.orange)
-                            }
-                            if progress.measured {
-                                TagChip(text: "精确", color: Theme.green)
-                            }
-                        }
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("现在没有构建在跑")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(Theme.text)
-                        Text("工作台在休息")
-                            .font(.system(size: 11.5))
-                            .foregroundColor(Theme.dim)
-                        Spacer(minLength: 0)
-                        Text(demo ? "演示中…" : "点一下看它干活")
-                            .font(.system(size: 10.5))
-                            .foregroundColor(Theme.accent.opacity(0.9))
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-
-            if let item = active {
-                ProgressBar(percent: progress.percent,
-                            color: item.run.isQueued ? Theme.orange : Theme.accent)
-                HStack(spacing: 0) {
-                    stat("已用", durationText(progress.elapsed))
-                    divider
-                    stat("预计还要", progress.eta.map { durationText($0) } ?? "—")
-                    divider
-                    stat("步骤", progress.stepTotal > 0 ? "\(max(1, progress.stepIndex))/\(progress.stepTotal)" : "—")
-                    divider
-                    stat("盯着", "\(repoCount) 个仓库")
-                }
-            } else {
-                ProgressBar(percent: demo ? 0.62 : 0, color: Theme.accent.opacity(demo ? 1 : 0.25))
-                HStack(spacing: 0) {
-                    stat("仓库", "\(repoCount) 个")
-                    divider
-                    stat("7 天成功率", "\(successRate)%")
-                    divider
-                    stat("正在跑", "0 个")
-                    divider
-                    stat("上次检查", agoText(lastRefresh))
+                    // 文字区 —— 约占 1/3
+                    sideColumn
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            .frame(height: 142)
+
+            ProgressBar(percent: barPercent,
+                        color: active?.run.isQueued == true ? Theme.orange : Theme.accent)
+
+            bottomStrip
         }
-        .card(padding: 13)
+        .card(padding: 12)
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(Theme.accent.opacity(busy ? 0.22 : 0), lineWidth: 1)
@@ -806,25 +737,130 @@ struct WorkbenchCard: View {
             demo = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { demo = false }
         }
-        .onAppear { breathing = true }
     }
 
-    private var divider: some View {
+    private var barPercent: Double {
+        if demo { return 0.62 }
+        return active == nil ? 0 : progress.percent
+    }
+
+    // MARK: 右侧文字
+
+    private var sideColumn: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let item = active {
+                Text(item.repo)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(Theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                if let branch = item.run.headBranch, !branch.isEmpty {
+                    Text("⑂ \(branch)")
+                        .font(.system(size: 9.5))
+                        .foregroundColor(Theme.dim)
+                        .lineLimit(1)
+                        .padding(.top, 1)
+                }
+
+                HStack(alignment: .lastTextBaseline, spacing: 1) {
+                    Text("\(Int((progress.percent * 100).rounded()))")
+                        .font(.system(size: 31, weight: .bold, design: .rounded))
+                        .foregroundColor(Theme.text)
+                        .monospacedDigit()
+                    Text("%")
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundColor(Theme.dim)
+                }
+                .padding(.top, 4)
+
+                Text(stageText)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(item.run.isQueued ? Theme.orange : Theme.accent)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 1)
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: 4) {
+                    if progress.stuck == .stuck {
+                        TagChip(text: "卡住", color: Theme.red)
+                    } else if progress.stuck == .slow {
+                        TagChip(text: "偏慢", color: Theme.orange)
+                    }
+                    if progress.measured {
+                        TagChip(text: "精确", color: Theme.green)
+                    }
+                }
+            } else {
+                Text("现在没有\n构建在跑")
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundColor(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("工作台在休息")
+                    .font(.system(size: 10.5))
+                    .foregroundColor(Theme.dim)
+                    .padding(.top, 3)
+
+                Spacer(minLength: 0)
+
+                Text(demo ? "演示中…" : "点一下看它干活 ›")
+                    .font(.system(size: 10))
+                    .foregroundColor(Theme.accent.opacity(0.9))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .frame(height: 142, alignment: .top)
+    }
+
+    // MARK: 底部四格
+
+    private var bottomStrip: some View {
+        HStack(spacing: 0) {
+            if let item = active {
+                stat("步骤", progress.stepTotal > 0 ? "\(max(1, progress.stepIndex))/\(progress.stepTotal)" : "—")
+                statDivider
+                stat("已用", durationText(progress.elapsed))
+                statDivider
+                stat("预计还要", progress.eta.map { durationText($0) } ?? "—")
+                statDivider
+                stat("盯着", "\(repoCount) 个")
+            } else {
+                stat("仓库", "\(repoCount) 个")
+                statDivider
+                stat("7 天成功率", "\(successRate)%")
+                statDivider
+                stat("上次耗时", lastRun.map { durationCN(runDuration($0)) } ?? "—")
+                statDivider
+                stat("上次检查", agoText(lastRefresh))
+            }
+        }
+        .padding(.top, 8)
+        .overlay(
+            Rectangle()
+                .fill(Theme.stroke)
+                .frame(height: 1)
+                .padding(.top, -1),
+            alignment: .top
+        )
+    }
+
+    private var statDivider: some View {
         Rectangle()
             .fill(Theme.stroke)
             .frame(width: 1, height: 20)
-            .padding(.horizontal, 2)
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundColor(Theme.text)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.65)
             Text(title)
-                .font(.system(size: 8.5))
+                .font(.system(size: 8))
                 .foregroundColor(Theme.dim)
                 .lineLimit(1)
         }
@@ -840,29 +876,30 @@ struct WorkbenchCard: View {
     }
 }
 
-// MARK: - 5. 能量核心
+// MARK: - 5. 能量核心（浅色版，跟卡片白底协调）
 
 private struct ReactorScene: View {
     var t: TimeInterval
     var busy: Bool
 
-    private let glow = Color(hex: 0x2BE0B4)
+    private let glow = Color(hex: 0x0D9C81)
+    private let glowLight = Color(hex: 0x63EBCE)
 
     private var pulse: CGFloat {
-        guard busy else { return 0.92 }
-        return 1 + CGFloat(sin(t * 2 * .pi / 1.5)) * 0.06
+        guard busy else { return 0.94 }
+        return 1 + CGFloat(sin(t * 2 * .pi / 1.5)) * 0.05
     }
 
     var body: some View {
         ZStack {
-            // 深色舱体
+            // 浅色舱体
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(
-                    RadialGradient(colors: [Color(hex: 0x0F2233), Color(hex: 0x070C14)],
-                                   center: .center, startRadius: 4, endRadius: 72)
+                    RadialGradient(colors: [Color(hex: 0xFDFEFF), Color(hex: 0xE8F1F6)],
+                                   center: .center, startRadius: 6, endRadius: 76)
                 )
 
-            // 网格
+            // 极淡的科技网格
             GeometryReader { geo in
                 Path { path in
                     let w = geo.size.width
@@ -878,32 +915,31 @@ private struct ReactorScene: View {
                         path.addLine(to: CGPoint(x: x, y: h))
                     }
                 }
-                .stroke(Color(hex: 0x1B3A46).opacity(0.6), lineWidth: 0.6)
+                .stroke(glow.opacity(0.10), lineWidth: 0.6)
             }
 
             // 光晕
             Circle()
                 .fill(
-                    RadialGradient(colors: [glow.opacity(0.45), glow.opacity(0)],
+                    RadialGradient(colors: [glowLight.opacity(0.55), glowLight.opacity(0)],
                                    center: .center, startRadius: 2, endRadius: 52)
                 )
-                .frame(width: 104, height: 104)
+                .frame(width: 100, height: 100)
                 .scaleEffect(pulse)
-                .blur(radius: 6)
 
             // 三圈旋转环
             Circle()
-                .stroke(glow.opacity(0.55),
+                .stroke(glow.opacity(0.40),
                         style: StrokeStyle(lineWidth: 1.2, dash: [7, 5]))
                 .frame(width: 82, height: 82)
                 .rotationEffect(.degrees(busy ? t * 40 : 0))
             Circle()
-                .stroke(glow.opacity(0.75),
+                .stroke(glow.opacity(0.55),
                         style: StrokeStyle(lineWidth: 1.6, dash: [2, 4]))
                 .frame(width: 64, height: 64)
                 .rotationEffect(.degrees(busy ? -t * 65 : 0))
             Circle()
-                .stroke(Color(hex: 0x9FFCE6).opacity(0.45),
+                .stroke(glow.opacity(0.28),
                         style: StrokeStyle(lineWidth: 1, dash: [5, 7]))
                 .frame(width: 48, height: 48)
                 .rotationEffect(.degrees(busy ? t * 95 : 0))
@@ -911,34 +947,34 @@ private struct ReactorScene: View {
             // 核心
             Circle()
                 .fill(
-                    RadialGradient(colors: [.white, Color(hex: 0x9FFCE6),
-                                            Color(hex: 0x2BE0B4).opacity(0.8),
-                                            glow.opacity(0)],
+                    RadialGradient(colors: [.white, Color(hex: 0xCFFCF0),
+                                            glowLight.opacity(0.9), glow.opacity(0.15)],
                                    center: .center, startRadius: 1, endRadius: 22)
                 )
                 .frame(width: 44, height: 44)
                 .scaleEffect(pulse)
+                .shadow(color: glow.opacity(0.35), radius: 6)
             Circle()
-                .fill(Color.white.opacity(0.9))
-                .frame(width: 12, height: 12)
-                .blur(radius: 2)
+                .fill(Color.white)
+                .frame(width: 13, height: 13)
+                .shadow(color: glowLight.opacity(0.8), radius: 4)
 
             // 轨道粒子
-            OrbitDot(radius: 41, angle: busy ? t * 70 : 0, size: 4, color: Color(hex: 0x9FFCE6))
-            OrbitDot(radius: 41, angle: busy ? t * 70 + 180 : 180, size: 3, color: glow)
-            OrbitDot(radius: 33, angle: busy ? -t * 110 : 0, size: 2.6, color: Color(hex: 0x63EBCE))
+            OrbitDot(radius: 41, angle: busy ? t * 70 : 0, size: 4, color: glow)
+            OrbitDot(radius: 41, angle: busy ? t * 70 + 180 : 180, size: 3, color: glowLight)
+            OrbitDot(radius: 33, angle: busy ? -t * 110 : 0, size: 2.6, color: glow.opacity(0.7))
 
             // 底座
             Ellipse()
                 .fill(
-                    LinearGradient(colors: [Color(hex: 0x2B3B4E), Color(hex: 0x131C28)],
+                    LinearGradient(colors: [Color(hex: 0xDDE7F2), Color(hex: 0xB9C6D6)],
                                    startPoint: .top, endPoint: .bottom)
                 )
-                .frame(width: 96, height: 16)
+                .frame(width: 96, height: 14)
                 .offset(y: 40)
             Ellipse()
-                .stroke(glow.opacity(0.35), lineWidth: 1)
-                .frame(width: 76, height: 11)
+                .stroke(glow.opacity(0.28), lineWidth: 1)
+                .frame(width: 76, height: 10)
                 .offset(y: 40)
         }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))

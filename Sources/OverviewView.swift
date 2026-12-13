@@ -106,6 +106,7 @@ struct OverviewView: View {
                       progress: heroItem.flatMap { store.progress[$0.id] } ?? RunProgress(),
                       repoCount: watched.count,
                       successRate: weekSuccessRate,
+                      lastRun: store.items.first { $0.run.status == "completed" },
                       lastRefresh: store.lastRefresh)
     }
 

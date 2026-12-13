@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #E9EDF4; font-family: -apple-system, "PingFang SC", sans-serif; padding: 24px 26px 40px; width: 870px; }
+  h1 { font-size: 16px; color: #111823; margin-bottom: 3px; }
+  .sub { font-size: 11px; color: #7A8494; margin-bottom: 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .col { width: 402px; flex: none; }
+
+  .label { font-size: 10px; color: #A0A9B8; margin: 0 0 6px 2px; }
+  .label.b { color: #0D9C81; font-weight: 700; }
+
+  .card { background: #fff; border-radius: 20px; border: 1px solid #E6EBF3;
+    box-shadow: 0 6px 16px rgba(24,40,70,.05); padding: 12px; }
+
+  /* ===== 2/3 + 1/3 布局 ===== */
+  .split { display: flex; gap: 11px; align-items: stretch; }
+  .canvas {
+    width: 224px; height: 142px; flex: none; border-radius: 16px;
+    background: radial-gradient(circle at 50% 34%, #FFFFFF 0%, #F3F7FC 58%, #E6EDF6 100%);
+    border: 1px solid #EDF2F8; position: relative; overflow: hidden;
+  }
+  .side { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  /* 打印机（放大版） */
+  .pbar { position: absolute; left: 20px; right: 20px; top: 16px; height: 12px; border-radius: 4px;
+    background: linear-gradient(180deg,#A4B0C0,#5E6A79 40%,#2C343F); }
+  .pbar::after { content:""; position: absolute; inset: 1.5px 3px auto 3px; height: 3px; border-radius:2px; background: rgba(255,255,255,.35); }
+  .ppillar { position: absolute; top: 24px; bottom: 32px; width: 12px; border-radius: 4px;
+    background: linear-gradient(90deg,#2E3743,#8B98A9 42%,#5A6675 62%,#242B35); }
+  .ppillar.l { left: 22px; } .ppillar.r { right: 22px; }
+  .phead { position: absolute; left: 104px; top: 38px; width: 28px; height: 22px; border-radius: 5px;
+    background: linear-gradient(180deg,#7DF2DB,#17B898 45%,#07614F);
+    box-shadow: 0 2px 5px rgba(7,87,71,.28); }
+  .phead::before { content:""; position:absolute; left:2.5px; top:2px; right:2.5px; height:4px; border-radius:2px; background:rgba(255,255,255,.42); }
+  .phead::after { content:""; position: absolute; left: 9px; top: 21px; width: 10px; height: 10px;
+    background: #075747; clip-path: polygon(0 0,100% 0,72% 100%,28% 100%); }
+  .pnozzleglow { position: absolute; left: 106px; top: 66px; width: 26px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle,#7DF2DB 0%,rgba(125,242,219,0) 70%); }
+  .pbed { position: absolute; left: 20px; right: 20px; bottom: 24px; height: 10px; border-radius: 3px;
+    background: linear-gradient(180deg,#D9E2EE,#AAB6C7); }
+  .pbed::after { content:""; position:absolute; left:6px; right:6px; top:1.5px; height:2.5px; border-radius:1.5px; background:rgba(255,255,255,.55); }
+  .pmodel { position: absolute; left: 74px; right: 74px; bottom: 35px; }
+  .pmodel i { display:block; height:6px; border-radius:2px; margin-top:2.5px;
+    background: linear-gradient(180deg,#A6F8E6,#2CC3A2 52%,#0B7A65); }
+  .pshadow { position:absolute; left:44px; right:44px; bottom:16px; height:10px; border-radius:50%;
+    background: radial-gradient(ellipse, rgba(24,33,48,.16) 0%, rgba(24,33,48,0) 70%); }
+
+  /* 右侧文字 */
+  .s-title { font-size: 13.5px; font-weight: 700; color: #111823; line-height: 1.25; }
+  .s-sub { font-size: 10.5px; color: #8A94A4; margin-top: 3px; line-height: 1.35; }
+  .s-big { font-size: 30px; font-weight: 800; color: #0D9C81; letter-spacing: -1.2px;
+    font-variant-numeric: tabular-nums; line-height: 1; margin-top: 7px; }
+  .s-big small { font-size: 14px; }
+  .s-stage { font-size: 11px; font-weight: 600; color: #0D9C81; margin-top: 5px; line-height: 1.3; }
+  .s-meta { font-size: 9.5px; color: #A0A9B8; margin-top: 2px; }
+  .flex1 { flex: 1; }
+  .s-link { font-size: 10px; color: #0D9C81; }
+  .s-list { margin-top: 5px; }
+  .s-list div { display: flex; justify-content: space-between; font-size: 9.5px; line-height: 1.75; }
+  .s-list div span:first-child { color: #A0A9B8; }
+  .s-list div span:last-child { color: #3D4A5C; font-weight: 600; }
+
+  /* 底部指标条 */
+  .strip { display: flex; margin-top: 11px; padding-top: 9px; border-top: 1px solid #F2F5FA; }
+  .st { flex: 1; text-align: center; border-left: 1px solid #F0F3F8; }
+  .st:first-child { border: 0; }
+  .st b { display: block; font-size: 12.5px; font-weight: 800; color: #111823; }
+  .st span { font-size: 8px; color: #A0A9B8; }
+
+  .bar { height: 6px; border-radius: 3px; background: #EDF1F7; margin-top: 9px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 62%; background: linear-gradient(90deg,#0D9C81,#34C7A6); }
+
+  /* 能量核心浅色版 */
+  .core-bg { background: radial-gradient(circle at 50% 42%, #FDFEFF 0%, #EAF3F7 55%, #DFEBF2 100%); }
+  .ring { position:absolute; left:50%; top:50%; border-radius:50%; border-style:dashed; }
+  .r1 { width:118px; height:118px; margin:-59px 0 0 -59px; border-width:1.4px; border-color:rgba(13,156,129,.38); }
+  .r2 { width:92px; height:92px; margin:-46px 0 0 -46px; border-width:1.8px; border-color:rgba(13,156,129,.55); }
+  .r3 { width:70px; height:70px; margin:-35px 0 0 -35px; border-width:1.2px; border-color:rgba(13,156,129,.26); }
+  .halo { position:absolute; left:50%; top:50%; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%;
+    background: radial-gradient(circle, rgba(99,235,206,.5) 0%, rgba(99,235,206,0) 68%); }
+  .coreball { position:absolute; left:50%; top:50%; width:62px; height:62px; margin:-31px 0 0 -31px; border-radius:50%;
+    background: radial-gradient(circle, #fff 0%, #CFFCF0 28%, #63EBCE 58%, rgba(13,156,129,.35) 82%, rgba(13,156,129,0) 100%);
+    box-shadow: 0 0 22px rgba(13,156,129,.35); }
+  .coreball::after { content:""; position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px;
+    border-radius:50%; background:#fff; box-shadow:0 0 10px rgba(99,235,206,.9); }
+  .base { position:absolute; left:50%; bottom:16px; width:130px; height:18px; margin-left:-65px; border-radius:50%;
+    background: linear-gradient(180deg,#DDE7F2,#B9C6D6); }
+  .dot { position:absolute; border-radius:50%; background:#0D9C81; }
+
+  .note { font-size:10.5px; color:#596474; line-height:1.65; margin-top:8px; }
+  .note em { color:#0D9C81; font-style:normal; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>工作台卡片 · 动画 2/3 + 文字 1/3</h1>
+<div class="sub">动画框 224×142（占卡片宽约 2/3），右侧文字栏约 1/3，底部一条四格指标</div>
+
+<div class="row">
+
+  <!-- 空闲 -->
+  <div class="col">
+    <div class="label">空闲状态</div>
+    <div class="card">
+      <div class="split">
+        <div class="canvas">
+          <div class="pbar"></div><div class="ppillar l"></div><div class="ppillar r"></div>
+          <div class="pshadow"></div>
+          <div class="phead" style="opacity:.5"></div>
+          <div class="pmodel" style="opacity:.35"><i style="width:36px;margin-left:36px"></i><i style="width:44px;margin-left:32px"></i></div>
+          <div class="pbed" style="opacity:.55"></div>
+        </div>
+        <div class="side">
+          <div class="s-title">现在没有<br>构建在跑</div>
+          <div class="s-sub">工作台在休息</div>
+          <div class="flex1"></div>
+          <div class="s-link">点一下看它干活 ›</div>
+        </div>
+      </div>
+      <div class="bar"><i style="width:0"></i></div>
+      <div class="strip">
+        <div class="st"><b>34 个</b><span>仓库</span></div>
+        <div class="st"><b>79%</b><span>7 天成功率</span></div>
+        <div class="st"><b>3:50</b><span>上次耗时</span></div>
+        <div class="st"><b>9 秒前</b><span>上次检查</span></div>
+      </div>
+    </div>
+    <div class="note">右侧竖排三行：状态标题、说明、操作提示。<em>不再有空框</em>，底部四格把统计信息铺平。</div>
+  </div>
+
+  <!-- 有构建 -->
+  <div class="col">
+    <div class="label b">有构建在跑</div>
+    <div class="card">
+      <div class="split">
+        <div class="canvas">
+          <div class="pbar"></div><div class="ppillar l"></div><div class="ppillar r"></div>
+          <div class="pshadow"></div>
+          <div class="phead" style="left:78px"></div>
+          <div class="pnozzleglow" style="left:80px"></div>
+          <div class="pmodel"><i style="width:34px;margin-left:37px"></i><i style="width:40px;margin-left:34px"></i><i style="width:46px;margin-left:31px"></i><i style="width:50px;margin-left:29px"></i></div>
+          <div class="pbed"></div>
+        </div>
+        <div class="side">
+          <div class="s-title" style="font-size:12.5px">KZSA-Build</div>
+          <div class="s-meta">⑂ v5</div>
+          <div class="s-big">62<small>%</small></div>
+          <div class="s-stage">正在打包 DEB</div>
+          <div class="flex1"></div>
+          <div class="s-meta">3:12 / 约 5:00</div>
+        </div>
+      </div>
+      <div class="bar"><i></i></div>
+      <div class="strip">
+        <div class="st"><b>7/11</b><span>步骤</span></div>
+        <div class="st"><b>3:12</b><span>已用</span></div>
+        <div class="st"><b>1:48</b><span>预计还要</span></div>
+        <div class="st"><b>34 个</b><span>盯着</span></div>
+      </div>
+    </div>
+    <div class="note">右边从上到下：仓库名 → 分支 → <em>大号百分比</em> → 当前阶段 → 时间，视觉重心在百分比。</div>
+  </div>
+
+  <!-- 能量核心浅色 -->
+  <div class="col">
+    <div class="label">能量核心（浅色版，已去掉黑底）</div>
+    <div class="card">
+      <div class="split">
+        <div class="canvas core-bg">
+          <div class="halo"></div>
+          <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+          <div class="coreball"></div>
+          <div class="dot" style="width:6px;height:6px;left:150px;top:34px"></div>
+          <div class="dot" style="width:4px;height:4px;left:70px;top:96px;opacity:.7"></div>
+          <div class="base"></div>
+        </div>
+        <div class="side">
+          <div class="s-title">现在没有<br>构建在跑</div>
+          <div class="s-sub">反应堆待机中</div>
+          <div class="flex1"></div>
+          <div class="s-link">点一下看它干活 ›</div>
+        </div>
+      </div>
+      <div class="bar"><i style="width:0"></i></div>
+      <div class="strip">
+        <div class="st"><b>34 个</b><span>仓库</span></div>
+        <div class="st"><b>79%</b><span>7 天成功率</span></div>
+        <div class="st"><b>3:50</b><span>上次耗时</span></div>
+        <div class="st"><b>9 秒前</b><span>上次检查</span></div>
+      </div>
+    </div>
+    <div class="note">底色从深黑改成白→浅青，跟其他卡片一致；靠<em>发光核心和虚线圈</em>营造科技感，不靠黑底。</div>
+  </div>
+
+  <!-- 对比：现在 -->
+  <div class="col">
+    <div class="label" style="color:#D63A4D">对比 · 现在（1/3 动画 + 大空白）</div>
+    <div class="card">
+      <div style="display:flex; gap:12px; align-items:center">
+        <div class="canvas" style="width:108px;height:86px;border-radius:14px">
+          <div class="pbar" style="left:10px;right:10px;top:10px;height:7px"></div>
+          <div class="ppillar l" style="left:11px;top:16px;bottom:18px;width:8px"></div>
+          <div class="ppillar r" style="right:11px;top:16px;bottom:18px;width:8px"></div>
+          <div class="phead" style="left:44px;top:24px;width:18px;height:14px"></div>
+          <div class="pbed" style="left:10px;right:10px;bottom:14px;height:7px"></div>
+        </div>
+        <div style="flex:1">
+          <div class="s-title">现在没有构建在跑</div>
+          <div class="s-sub">工作台在休息</div>
+          <div class="s-link" style="margin-top:8px">点一下看它干活</div>
+        </div>
+        <div style="width:100px;border-left:1px dashed #EDF1F7;height:86px"></div>
+      </div>
+      <div class="bar"><i style="width:0"></i></div>
+      <div class="strip">
+        <div class="st"><b>34 个</b><span>仓库</span></div>
+        <div class="st"><b>79%</b><span>7 天成功率</span></div>
+        <div class="st"><b>0 个</b><span>正在跑</span></div>
+        <div class="st"><b>9 秒前</b><span>上次检查</span></div>
+      </div>
+    </div>
+    <div class="note">这就是你截图里红框的位置 —— 动画只占 1/3，右侧留了 1/4 的空。</div>
+  </div>
+
+</div>
+</body>
+</html>
