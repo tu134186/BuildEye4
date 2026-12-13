@@ -678,7 +678,7 @@ private struct GearView: View {
     }
 }
 
-// MARK: - 工作台卡片
+// MARK: - 工作台卡片（动画铺满 + 左下角玻璃牌）
 
 struct WorkbenchCard: View {
     var theme: WorkbenchTheme
@@ -688,55 +688,47 @@ struct WorkbenchCard: View {
     var successRate: Int
     var lastRun: RunItem?
     var lastRefresh: Date?
-
-    @State private var demo = false
+    var demo: Bool
+    var onTapRepos: () -> Void
 
     private var busy: Bool { active != nil || demo }
 
     var body: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 8) {
+            // 动画区：整条铺满，文字浮在左下角
             GeometryReader { geo in
-                HStack(spacing: 11) {
-                    // 动画区 —— 约占 2/3
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(
-                                RadialGradient(
-                                    colors: [Color.white, Theme.card2.opacity(0.55)],
-                                    center: UnitPoint(x: 0.5, y: 0.32),
-                                    startRadius: 6, endRadius: 90
-                                )
+                ZStack(alignment: .bottomLeading) {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(
+                            RadialGradient(
+                                colors: [Color.white, Theme.card2.opacity(0.5)],
+                                center: UnitPoint(x: 0.5, y: 0.34),
+                                startRadius: 8, endRadius: 150
                             )
-                        WorkbenchAnimation(theme: theme,
-                                           busy: busy,
-                                           progress: demo ? 0.62 : progress.percent,
-                                           scale: min(1.05, (geo.size.width * 0.645) / 132))
-                    }
-                    .frame(width: geo.size.width * 0.645)
+                        )
+                    WorkbenchAnimation(theme: theme,
+                                       busy: busy,
+                                       progress: demo ? 0.62 : progress.percent,
+                                       scale: min(1.35, geo.size.width / 300))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    // 文字区 —— 约占 1/3
-                    sideColumn
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    hud
+                        .padding(.leading, 11)
+                        .padding(.bottom, 10)
                 }
             }
-            .frame(height: 142)
+            .frame(height: 176)
 
             ProgressBar(percent: barPercent,
                         color: active?.run.isQueued == true ? Theme.orange : Theme.accent)
 
             bottomStrip
         }
-        .card(padding: 12)
+        .card(padding: 11)
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Theme.accent.opacity(busy ? 0.22 : 0), lineWidth: 1)
+                .stroke(Theme.accent.opacity(busy ? 0.2 : 0), lineWidth: 1)
         )
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard !demo else { return }
-            demo = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { demo = false }
-        }
     }
 
     private var barPercent: Double {
@@ -744,74 +736,58 @@ struct WorkbenchCard: View {
         return active == nil ? 0 : progress.percent
     }
 
-    // MARK: 右侧文字
+    // MARK: 悬浮玻璃牌
 
-    private var sideColumn: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private var hud: some View {
+        VStack(alignment: .leading, spacing: 1) {
             if let item = active {
-                Text(item.repo)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(Theme.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                if let branch = item.run.headBranch, !branch.isEmpty {
-                    Text("⑂ \(branch)")
-                        .font(.system(size: 9.5))
-                        .foregroundColor(Theme.dim)
-                        .lineLimit(1)
-                        .padding(.top, 1)
-                }
-
-                HStack(alignment: .lastTextBaseline, spacing: 1) {
-                    Text("\(Int((progress.percent * 100).rounded()))")
-                        .font(.system(size: 31, weight: .bold, design: .rounded))
+                HStack(spacing: 5) {
+                    Text(item.repo)
+                        .font(.system(size: 12.5, weight: .bold))
                         .foregroundColor(Theme.text)
+                        .lineLimit(1)
+                    if let branch = item.run.headBranch, !branch.isEmpty {
+                        Text("⑂ \(branch)")
+                            .font(.system(size: 8.5))
+                            .foregroundColor(Theme.dim)
+                            .lineLimit(1)
+                    }
+                }
+                HStack(alignment: .lastTextBaseline, spacing: 5) {
+                    Text("\(Int((progress.percent * 100).rounded()))%")
+                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .foregroundColor(Theme.accent)
                         .monospacedDigit()
-                    Text("%")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundColor(Theme.dim)
+                    Text(stageText)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundColor(item.run.isQueued ? Theme.orange : Theme.accent)
+                        .lineLimit(1)
                 }
-                .padding(.top, 4)
-
-                Text(stageText)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(item.run.isQueued ? Theme.orange : Theme.accent)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 1)
-
-                Spacer(minLength: 0)
-
-                HStack(spacing: 4) {
-                    if progress.stuck == .stuck {
-                        TagChip(text: "卡住", color: Theme.red)
-                    } else if progress.stuck == .slow {
-                        TagChip(text: "偏慢", color: Theme.orange)
-                    }
-                    if progress.measured {
-                        TagChip(text: "精确", color: Theme.green)
-                    }
-                }
-            } else {
-                Text("现在没有\n构建在跑")
-                    .font(.system(size: 13.5, weight: .bold))
-                    .foregroundColor(Theme.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("工作台在休息")
-                    .font(.system(size: 10.5))
+                Text("已用 \(durationText(progress.elapsed))" + (progress.eta.map { " · 预计还要 \(durationText($0))" } ?? ""))
+                    .font(.system(size: 8.5))
                     .foregroundColor(Theme.dim)
-                    .padding(.top, 3)
-
-                Spacer(minLength: 0)
-
-                Text(demo ? "演示中…" : "点一下看它干活 ›")
-                    .font(.system(size: 10))
-                    .foregroundColor(Theme.accent.opacity(0.9))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+            } else {
+                Text("现在没有构建在跑")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .foregroundColor(Theme.text)
+                Text("工作台在休息 · 每 12 秒看一眼")
+                    .font(.system(size: 9.5))
+                    .foregroundColor(Theme.dim)
+                    .lineLimit(1)
             }
         }
-        .frame(height: 142, alignment: .top)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(Color.white.opacity(0.82))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .stroke(Color.white.opacity(0.9), lineWidth: 1)
+                )
+                .shadow(color: Color.black.opacity(0.09), radius: 8, x: 0, y: 4)
+        )
     }
 
     // MARK: 底部四格
@@ -825,9 +801,9 @@ struct WorkbenchCard: View {
                 statDivider
                 stat("预计还要", progress.eta.map { durationText($0) } ?? "—")
                 statDivider
-                stat("盯着", "\(repoCount) 个")
+                stat("盯着", "\(repoCount) 个 ›", tappable: true, action: onTapRepos)
             } else {
-                stat("仓库", "\(repoCount) 个")
+                stat("仓库", "\(repoCount) 个 ›", tappable: true, action: onTapRepos)
                 statDivider
                 stat("7 天成功率", "\(successRate)%")
                 statDivider
@@ -852,19 +828,28 @@ struct WorkbenchCard: View {
             .frame(width: 1, height: 20)
     }
 
-    private func stat(_ title: String, _ value: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundColor(Theme.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-            Text(title)
-                .font(.system(size: 8))
-                .foregroundColor(Theme.dim)
-                .lineLimit(1)
+    private func stat(_ title: String, _ value: String,
+                      tappable: Bool = false,
+                      action: (() -> Void)? = nil) -> some View {
+        Button {
+            action?()
+        } label: {
+            VStack(spacing: 2) {
+                Text(value)
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundColor(tappable ? Theme.accent : Theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                Text(title)
+                    .font(.system(size: 8))
+                    .foregroundColor(tappable ? Theme.accent.opacity(0.75) : Theme.dim)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(PlainButtonStyle())
+        .disabled(action == nil)
     }
 
     private var stageText: String {

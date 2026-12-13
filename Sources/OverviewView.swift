@@ -4,6 +4,8 @@ struct OverviewView: View {
     @EnvironmentObject var store: Store
     @AppStorage("be4_workbench") private var workbenchRaw = "printer"
     @State private var selected: RunItem?
+    @State private var demoWorkbench = false
+    @State private var showRepos = false
 
     var body: some View {
         ZStack {
@@ -41,6 +43,9 @@ struct OverviewView: View {
         .fullScreenCover(item: $selected) { item in
             DetailView(item: item).environmentObject(store)
         }
+        .sheet(isPresented: $showRepos) {
+            RepoListView().environmentObject(store)
+        }
         .onAppear {
             if let last = store.lastRefresh, Date().timeIntervalSince(last) < 3 { return }
             store.burstRefresh()
@@ -50,16 +55,30 @@ struct OverviewView: View {
     // MARK: 顶部
 
     private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("构建眼")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundColor(Theme.text)
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.dim)
-            }
+        HStack(alignment: .center) {
+            Text("构建眼")
+                .font(.system(size: 26, weight: .bold))
+                .foregroundColor(Theme.text)
+
             Spacer()
+
+            Button {
+                demoWorkbench = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { demoWorkbench = false }
+            } label: {
+                Image(systemName: demoWorkbench ? "stop.fill" : "play.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.card)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Theme.stroke, lineWidth: 1)
+                    )
+            }
+            .padding(.trailing, 8)
+
             Button {
                 Task { await store.discover(force: true) }
             } label: {
@@ -80,18 +99,8 @@ struct OverviewView: View {
                         .stroke(Theme.stroke, lineWidth: 1)
                 )
             }
-
         }
         .padding(.bottom, 2)
-    }
-
-    private var subtitle: String {
-        if store.discovering { return "正在同步仓库…" }
-        var text = "\(watched.count) 个仓库"
-        if let last = store.lastRefresh {
-            text += " · \(agoText(last))更新"
-        }
-        return text
     }
 
     private var watched: [RepoWatch] {
@@ -107,7 +116,9 @@ struct OverviewView: View {
                       repoCount: watched.count,
                       successRate: weekSuccessRate,
                       lastRun: store.items.first { $0.run.status == "completed" },
-                      lastRefresh: store.lastRefresh)
+                      lastRefresh: store.lastRefresh,
+                      demo: demoWorkbench,
+                      onTapRepos: { showRepos = true })
     }
 
     private var heroItem: RunItem? {
